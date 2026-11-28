@@ -50,6 +50,18 @@ describe("pageMeta", () => {
     expect(resolvePageMeta("/verify/CERT-001").title).toBe(
       `Verify Certificate (CERT-001) · ${APP_NAME}`
     );
+    expect(resolvePageMeta("/dashboard/ld").title).toBe(
+      `Leadership Development Dashboard · ${APP_NAME}`
+    );
+    expect(resolvePageMeta("/attendance/ld").title).toBe(
+      `Leadership Development Attendance · ${APP_NAME}`
+    );
+    expect(resolvePageMeta("/summary/ld").title).toBe(
+      `Leadership Development Summary · ${APP_NAME}`
+    );
+    expect(resolvePageMeta("/department/ld/workers").title).toBe(
+      `Leadership Development Workers · ${APP_NAME}`
+    );
   });
 
   it("applies title, description, OG, and Twitter meta tags to document.head", () => {

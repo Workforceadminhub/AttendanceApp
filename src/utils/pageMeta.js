@@ -331,11 +331,53 @@ export const STATIC_ROUTE_META = {
   ),
 };
 
+const ROUTE_SLUG_LABELS = {
+  ld: "Leadership Development",
+  wfg: "Workforce Growth",
+  sm: "Special Ministries",
+  wadata: "Wadata",
+  subheadsmin: "Ministry Team Leadership",
+  leadeff: "Leadership Effectiveness",
+  lrecruit: "Leadership Recruitment",
+  leadtr: "Leadership Training",
+  pascares: "Pastoral Care",
+  dbsp: "Discipleship, Bible Study and Prayer",
+  mincc: "Call Centre",
+  rcam: "Recruitment and Assimilation",
+  crfn: "Career and Finance",
+  mdmn: "Medical Ministry",
+  edc: "Elders Care",
+  prm: "Prison Ministry",
+  kds: "Kids Support",
+  hod: "House of Dorcas",
+  lea: "Legal Aid",
+  sthm: "Sub Team Heads Membership",
+  dmu: "Communications (DMU)",
+  hiu: "Harvesters Intelligence Unit",
+  qa: "Quality Assurance",
+  ccg: "Christ Chosen Generation Community",
+  jdh: "Judah Community",
+  lvsp: "Living Spring Community",
+  znlife: "Zion Life Community",
+  koin: "Koinonia Community",
+  oojcomm: "Oil of Joy Community",
+};
+
 function formatSlug(slug = "") {
   return decodeURIComponent(slug)
     .replace(/[-_]+/g, " ")
     .replace(/\b\w/g, (ch) => ch.toUpperCase())
     .trim();
+}
+
+function formatDepartmentSlug(slug = "", resolveDepartmentLabel) {
+  const decoded = decodeURIComponent(slug || "").trim();
+  if (!decoded) return "";
+  const resolved = typeof resolveDepartmentLabel === "function" ? resolveDepartmentLabel(decoded) : "";
+  if (resolved) return resolved;
+  const known = ROUTE_SLUG_LABELS[decoded.toLowerCase()];
+  if (known) return known;
+  return formatSlug(decoded);
 }
 
 const DYNAMIC_ROUTE_MATCHERS = [
@@ -397,35 +439,43 @@ const DYNAMIC_ROUTE_MATCHERS = [
   },
   {
     pattern: /^\/department\/([^/]+)\/add-worker$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `Add Worker (${formatSlug(dept)})`,
-        `Add a worker to ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `Add Worker (${label})`,
+        `Add a worker to ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/department\/([^/]+)\/bulk-add$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `Bulk Add Workers (${formatSlug(dept)})`,
-        `Bulk-import workers into ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `Bulk Add Workers (${label})`,
+        `Bulk-import workers into ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/department\/([^/]+)\/workers$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `${formatSlug(dept)} Workers`,
-        `View and manage workers in ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `${label} Workers`,
+        `View and manage workers in ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/department\/([^/]+)$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `${formatSlug(dept)} Summary`,
-        `View attendance summary and workforce statistics for ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `${label} Summary`,
+        `View attendance summary and workforce statistics for ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/attendance\/history\/([^/]+)$/,
@@ -461,11 +511,13 @@ const DYNAMIC_ROUTE_MATCHERS = [
   },
   {
     pattern: /^\/attendance\/([^/]+)$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `${formatSlug(dept)} Attendance`,
-        `Mark and review Sunday attendance for ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `${label} Attendance`,
+        `Mark and review Sunday attendance for ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/summary\/admin\/([^/]+)$/,
@@ -477,11 +529,13 @@ const DYNAMIC_ROUTE_MATCHERS = [
   },
   {
     pattern: /^\/summary\/([^/]+)$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `${formatSlug(dept)} Summary`,
-        `Department attendance summary for ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `${label} Summary`,
+        `Department attendance summary for ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/dashboard\/admin\/([^/]+)$/,
@@ -493,11 +547,13 @@ const DYNAMIC_ROUTE_MATCHERS = [
   },
   {
     pattern: /^\/dashboard\/([^/]+)$/,
-    resolve: ([, dept]) =>
-      hubPage(
-        `${formatSlug(dept)} Dashboard`,
-        `Department attendance dashboard for ${formatSlug(dept)} at Harvesters Gbagada.`
-      ),
+    resolve: ([, dept], resolveDepartmentLabel) => {
+      const label = formatDepartmentSlug(dept, resolveDepartmentLabel);
+      return hubPage(
+        `${label} Dashboard`,
+        `Department attendance dashboard for ${label} at Harvesters Gbagada.`
+      );
+    },
   },
   {
     pattern: /^\/hub\/trainings\/[^/]+\/nominate$/,
@@ -556,7 +612,7 @@ const DYNAMIC_ROUTE_MATCHERS = [
 /**
  * Resolve page metadata for a given pathname and optional hostname.
  */
-export function resolvePageMeta(pathname = "/", hostname = "") {
+export function resolvePageMeta(pathname = "/", hostname = "", resolveDepartmentLabel) {
   if (["awakening.hiccgbagada.com", "awakening.localhost"].includes(hostname)) {
     return AWAKENING_META;
   }
@@ -571,7 +627,7 @@ export function resolvePageMeta(pathname = "/", hostname = "") {
   for (const matcher of DYNAMIC_ROUTE_MATCHERS) {
     const match = normalized.match(matcher.pattern);
     if (match) {
-      return matcher.resolve(match);
+      return matcher.resolve(match, resolveDepartmentLabel);
     }
   }
 

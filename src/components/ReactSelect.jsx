@@ -16,10 +16,10 @@ export const ATTENDANCE_COLORS = {
 };
 
 // Customize the styles for react-select. Built once at module level (one
-// object per disabled/invalid state): the attendance page renders up to 100
-// of these selects, and new style objects every render forced react-select to
-// redo its style work each time.
-const makeStyles = (disabled, invalid = false) => ({
+// object per disabled/invalid/colorCoded state): the attendance page renders
+// up to 100 of these selects, and new style objects every render forced
+// react-select to redo its style work each time.
+const makeStyles = (disabled, invalid = false, colorCoded = true) => ({
   control: (base, state) => ({
     ...base,
     borderRadius: "10px",
@@ -56,32 +56,41 @@ const makeStyles = (disabled, invalid = false) => ({
     overflowY: "auto",
     padding: "4px",
   }),
-  option: (base, { data, isFocused, isSelected }) => ({
-    ...base,
-    backgroundColor: isSelected
-      ? ATTENDANCE_COLORS[data?.label] || "#e2e8f0"
-      : isFocused
-      ? "#edf2f7"
-      : ATTENDANCE_COLORS[data?.label],
-    color: "#1a202c",
-    width: isSelected ? "100%" : base.width,
-    padding: "10px",
-    borderRadius: "4px",
-    margin: "2px 0",
-    cursor: "pointer",
-  }),
-  singleValue: (base, { data }) => ({
-    ...base,
-    backgroundColor: ATTENDANCE_COLORS[data?.label],
-    borderRadius: "8px",
-    padding: ATTENDANCE_COLORS[data?.label] ? "4px 8px" : "2px 0",
-    color: "#1a202c",
-  }),
+  option: (base, { data, isFocused, isSelected }) => {
+    const color = colorCoded ? ATTENDANCE_COLORS[data?.label] : undefined;
+    return {
+      ...base,
+      backgroundColor: isSelected
+        ? color || "#e2e8f0"
+        : isFocused
+        ? "#edf2f7"
+        : color || "#ffffff",
+      color: "#1a202c",
+      width: isSelected ? "100%" : base.width,
+      padding: "10px",
+      borderRadius: "4px",
+      margin: "2px 0",
+      cursor: "pointer",
+    };
+  },
+  singleValue: (base, { data }) => {
+    const color = colorCoded ? ATTENDANCE_COLORS[data?.label] : undefined;
+    return {
+      ...base,
+      backgroundColor: color,
+      borderRadius: "8px",
+      padding: color ? "4px 8px" : "2px 0",
+      color: "#1a202c",
+    };
+  },
 });
 
-const ENABLED_STYLES = makeStyles(false, false);
-const INVALID_ENABLED_STYLES = makeStyles(false, true);
-const DISABLED_STYLES = makeStyles(true, false);
+const ENABLED_STYLES = makeStyles(false, false, true);
+const INVALID_ENABLED_STYLES = makeStyles(false, true, true);
+const DISABLED_STYLES = makeStyles(true, false, true);
+const PLAIN_ENABLED_STYLES = makeStyles(false, false, false);
+const PLAIN_INVALID_ENABLED_STYLES = makeStyles(false, true, false);
+const PLAIN_DISABLED_STYLES = makeStyles(true, false, false);
 
 export default function ReactSelectDropdown({
   title,
@@ -94,14 +103,21 @@ export default function ReactSelectDropdown({
   disabled = false,
   isClearable = true,
   invalid = false,
+  colorCoded = true,
   ariaDescribedBy,
   inputId,
 }) {
-  const styles = disabled
-    ? DISABLED_STYLES
+  const styles = colorCoded
+    ? disabled
+      ? DISABLED_STYLES
+      : invalid
+      ? INVALID_ENABLED_STYLES
+      : ENABLED_STYLES
+    : disabled
+    ? PLAIN_DISABLED_STYLES
     : invalid
-    ? INVALID_ENABLED_STYLES
-    : ENABLED_STYLES;
+    ? PLAIN_INVALID_ENABLED_STYLES
+    : PLAIN_ENABLED_STYLES;
 
   return (
     <div className={className}>

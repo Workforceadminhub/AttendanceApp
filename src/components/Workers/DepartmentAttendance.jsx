@@ -139,6 +139,7 @@ const AttendanceDropdown = memo(function AttendanceDropdown({
  onChange={(selected) => updateAbsentReason(selected, person)}
  options={reasonOptions}
  invalid={isReasonInvalid}
+ colorCoded={false}
  ariaDescribedBy={isReasonInvalid ? errorId : undefined}
  className={className}
  />
@@ -176,7 +177,9 @@ export default function DepartmentAttendance() {
  const dateForAttendance = getNextSunday();
  const [activeGroup, setActiveGroup] = useState("All");
  const team = getDepartmentByUser(location.pathname);
- const { isChurchAdmin, isSuperAdmin, isSubTeamAdmin, assignedDepartments } = getUserRole();
+ const { isChurchAdmin, isSuperAdmin, isTeamAdmin, isSubTeamAdmin, assignedDepartments } = getUserRole();
+ const canViewUnfilledDepartments =
+ isChurchAdmin || isSuperAdmin || isTeamAdmin || isSubTeamAdmin;
  const assignedDepartmentsKey = JSON.stringify(
  (assignedDepartments ?? []).map((r) => String(r || "")).sort()
  );
@@ -1063,7 +1066,7 @@ export default function DepartmentAttendance() {
  )}
  </div>
  )}
- {summaryReady && attendanceSummary.unfilled > 0 && (needsBreakdown || unfilledDepartments.length > 0) && (
+ {canViewUnfilledDepartments && summaryReady && attendanceSummary.unfilled > 0 && (needsBreakdown || unfilledDepartments.length > 0) && (
  <div className="mb-6 rounded-lg border border-mustard/30 bg-mustard/10 px-4 py-4">
  <h2 className="text-sm font-semibold text-mustard">
  Departments with unfilled attendance

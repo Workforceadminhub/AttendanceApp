@@ -87,6 +87,7 @@ const AttendanceDropdown = ({
  onChange={(selected) => updateAbsentReason(selected, person)}
  options={reasonOptions}
  invalid={isReasonInvalid}
+ colorCoded={false}
  ariaDescribedBy={isReasonInvalid ? errorId : undefined}
  className={className}
  />
@@ -124,8 +125,10 @@ export default function UnmarkedAttendance() {
  });
  const isLoading = isListLoading || isRemoving;
  const team = getDepartmentByUser(location.pathname);
- const { isChurchAdmin: isChurchAdminRole, isSuperAdmin } = getUserRole();
+ const { isChurchAdmin: isChurchAdminRole, isSuperAdmin, isTeamAdmin, isSubTeamAdmin } = getUserRole();
  const isChurchAdmin = isChurchAdminRole || isSuperAdmin || team.department === ADMIN_ENUMS.ADMIN_DEPARTMENT;
+ const canViewUnfilledDepartments =
+ isChurchAdmin || isSuperAdmin || isTeamAdmin || isSubTeamAdmin;
  const isAdminMember = checkAdminStatus(location.pathname);
  const disableForAdminRole = isAdminMember && !isChurchAdmin;
  const optionsAdmin = useAdminSelectOptions(true, team);
@@ -485,7 +488,7 @@ export default function UnmarkedAttendance() {
  </dd>
  </div>
  </dl>
- {attendanceSummary.unfilled > 0 && unfilledDepartments.length > 0 && (
+ {canViewUnfilledDepartments && attendanceSummary.unfilled > 0 && unfilledDepartments.length > 0 && (
  <div className="mb-6 rounded-lg border border-mustard/30 bg-mustard/10 px-4 py-4">
  <h2 className="text-sm font-semibold text-mustard">
  Departments with unfilled attendance

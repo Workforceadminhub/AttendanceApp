@@ -85,6 +85,7 @@ describe("DepartmentAttendance status and absent reason marking", () => {
 
     await screen.findByText("Ada Obi");
     await waitFor(() => expect(fetchAttendanceOptions).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Departments with unfilled attendance")).not.toBeInTheDocument();
 
     const statusSelects = screen.getAllByLabelText("Mark attendance");
     expect(statusSelects).toHaveLength(3);

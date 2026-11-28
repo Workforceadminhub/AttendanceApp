@@ -16,7 +16,7 @@ import {
 import Layout from "../components/Layout";
 import AttendanceLeaderboard from "../components/AttendanceLeaderboard";
 import LoadingState from "../components/LoadingState";
-import { getEffectiveRouteList, getDepartmentEntry, getDepartmentRoute, getDepartmentNameFromRoute, isSameDepartment, isSameTeam } from "../utils/routeObject";
+import { formatDepartmentDisplayName, getEffectiveRouteList, getDepartmentEntry, getDepartmentRoute, getDepartmentNameFromRoute, isSameDepartment, isSameTeam } from "../utils/routeObject";
 import { getUser } from "../utils/getUser";
 import { expandPermissions } from "../utils/expandPermissions";
 import { fetchWorkers } from "../services/workers";
@@ -254,7 +254,7 @@ export default function DepartmentDetail() {
  Summary
  </Link>
  <span>/</span>
- <span className="font-semibold text-ink-900">{decodedDepartment}</span>
+ <span className="font-semibold text-ink-900">{formatDepartmentDisplayName(decodedDepartment)}</span>
  </div>
  <p className="text-sm text-ink-500">Team: {team}</p>
  </div>

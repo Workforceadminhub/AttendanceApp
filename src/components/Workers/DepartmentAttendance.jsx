@@ -26,7 +26,7 @@ import ReactSelectDropdown from "../ReactSelect";
 // import TableLoadingState from "../TableLoadingState";
 import Layout from "../Layout";
 import { switchOffAttendance } from "../../utils/switchOffAttendance";
-import { filterPermissionsByTeam, isSameDepartment } from "../../utils/routeObject";
+import { filterPermissionsByTeam, formatDepartmentDisplayName, isSameDepartment } from "../../utils/routeObject";
 import { useAdminSelectOptions } from "../../contexts/DepartmentsContext";
 import { checkAdminStatus } from "../../utils/checkAdminStatus";
 import { getUserRole, filterTeamFromPermissions } from "../../utils/getUserRole";
@@ -900,7 +900,7 @@ export default function DepartmentAttendance() {
  <div>
  <div className="qc-eyebrow">Attendance</div>
  <h1 className="mt-1 text-2xl sm:text-3xl font-medium text-ink-900 tracking-tight">
- {team?.department || "Department"}
+ {formatDepartmentDisplayName(team?.department) || "Department"}
  </h1>
  <p className="mt-1 text-sm text-ink-500">
  <span className="qc-num text-ink-700">

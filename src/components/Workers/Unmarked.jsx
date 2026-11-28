@@ -24,6 +24,7 @@ import { getUserRole } from "../../utils/getUserRole";
 import { switchOffAttendance } from "../../utils/switchOffAttendance";
 import { useAdminSelectOptions } from "../../contexts/DepartmentsContext";
 import { ADMIN_ENUMS } from "../../utils/enums";
+import { formatDepartmentDisplayName } from "../../utils/routeObject";
 import { checkAdminStatus } from "../../utils/checkAdminStatus";
 import { DEBOUNCE_INTERVAL } from "../../utils/constants";
 import debounce from "lodash/debounce";
@@ -389,7 +390,7 @@ export default function UnmarkedAttendance() {
  <div>
  <div className="qc-eyebrow">Unmarked</div>
  <h1 className="mt-1 text-2xl sm:text-3xl font-medium text-ink-900 tracking-tight">
- {team?.department || "Department"}
+ {formatDepartmentDisplayName(team?.department) || "Department"}
  </h1>
  <p className="mt-1 text-sm text-ink-500">
  <span className="qc-num text-ink-700">{dateForAttendance}</span>{" "}

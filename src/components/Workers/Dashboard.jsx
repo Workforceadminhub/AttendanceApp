@@ -10,7 +10,7 @@ import { toast } from "react-toastify";
 import { ADMIN_ENUMS } from "../../utils/enums";
 import { checkAdminStatus } from "../../utils/checkAdminStatus";
 import ReactSelectDropdown from "../ReactSelect";
-import { getRouteContext } from "../../utils/routeObject";
+import { formatDepartmentDisplayName, getRouteContext } from "../../utils/routeObject";
 import { useAdminSelectOptions } from "../../contexts/DepartmentsContext";
 import { filterByUserPermissions } from "../../utils/filterByPermissions";
 import { expandPermissions } from "../../utils/expandPermissions";
@@ -281,7 +281,7 @@ export default function Dashboard() {
               {isAdminMember ? "Admin" : "Department"} dashboard
             </div>
             <h1 className="mt-1 text-2xl sm:text-3xl font-medium text-ink-900 tracking-tight truncate">
-              {scope}
+              {formatDepartmentDisplayName(scope)}
             </h1>
             <p className="mt-1 text-sm text-ink-500">
               For{" "}

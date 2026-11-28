@@ -7,7 +7,7 @@ import { saveAs } from "file-saver";
 import Layout from "../components/Layout";
 import LoadingState from "../components/LoadingState";
 import { useEffectiveRouteList } from "../contexts/DepartmentsContext";
-import { getDepartmentEntry, getDepartmentRoute, getDepartmentNameFromRoute, isSameDepartment, isSameTeam } from "../utils/routeObject";
+import { formatDepartmentDisplayName, getDepartmentEntry, getDepartmentRoute, getDepartmentNameFromRoute, isSameDepartment, isSameTeam } from "../utils/routeObject";
 import { getUserRole, canAccessDepartment } from "../utils/getUserRole";
 import { fetchWorkers, removeWorker } from "../services/workers";
 import { getUser } from "../utils/getUser";
@@ -514,7 +514,7 @@ export default function DepartmentWorkers() {
  ) : (
  <>
  <Link to={departmentUrl} className="hover:underline">
- {decodedDepartment}
+ {formatDepartmentDisplayName(decodedDepartment)}
  </Link>
  <span>/</span>
  <span className="font-semibold text-ink-900">Workers</span>

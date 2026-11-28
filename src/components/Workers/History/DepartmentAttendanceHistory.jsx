@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import { getNextSunday } from "../../../utils/getDate";
 import { getDepartmentByUser } from "../../../utils/getDepartment";
 import { checkAdminStatus } from "../../../utils/checkAdminStatus";
-import { filterPermissionsByTeam } from "../../../utils/routeObject";
+import { filterPermissionsByTeam, formatDepartmentDisplayName } from "../../../utils/routeObject";
 import { useAdminSelectOptions } from "../../../contexts/DepartmentsContext";
 import { fetchAdminWorkersPage, fetchWorkers } from "../../../services/workers";
 import { getUser } from "../../../utils/getUser";
@@ -242,7 +242,7 @@ export default function DepartmentAttendanceHistory() {
             <div className="min-w-0">
               <div className="qc-eyebrow">History · Attendance</div>
               <h1 className="mt-1 text-2xl sm:text-3xl font-medium text-ink-900 tracking-tight break-words">
-                {team?.department || "Department"}
+                {formatDepartmentDisplayName(team?.department) || "Department"}
               </h1>
               <p className="mt-1 text-sm text-ink-500 break-words">
                 <span className="qc-num text-ink-700">{dateForAttendance}</span>{" "}

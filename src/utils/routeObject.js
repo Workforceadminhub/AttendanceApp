@@ -553,6 +553,21 @@ export const resolveDepartmentParams = (value) => {
 export const departmentNameForApi = (departmentName) =>
   getDepartmentEntry(departmentName)?.department ?? departmentName;
 
+const DEPARTMENT_DISPLAY_ALIASES = {
+  "workforce admin": "Wadata",
+};
+
+/**
+ * Display label for a department name. Preserves the backend's stored
+ * department name for API queries while allowing cleaner UI labels
+ * (e.g. "Workforce Admin" -> "Wadata").
+ */
+export function formatDepartmentDisplayName(name) {
+  if (typeof name !== "string") return name ?? "";
+  const trimmed = name.trim();
+  return DEPARTMENT_DISPLAY_ALIASES[trimmed.toLowerCase()] ?? trimmed;
+}
+
 function normalizeRole(value) {
   return (value ?? "")
     .toString()

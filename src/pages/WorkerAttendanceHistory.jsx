@@ -15,7 +15,7 @@ import LoadingState from "../components/LoadingState";
 import Stat from "../components/ui/Stat";
 import { fetchWorkers } from "../services/workers";
 import { getSundaysInYear } from "../utils/getDate";
-import { getDepartmentRoute } from "../utils/routeObject";
+import { formatDepartmentDisplayName, getDepartmentRoute } from "../utils/routeObject";
 import { getUser } from "../utils/getUser";
 
 /** Parse "Sunday - d/m/y" → "d/m" short label for chart axis */
@@ -173,7 +173,7 @@ export default function WorkerAttendanceHistory() {
  to={`/department/${getDepartmentRoute(workerDept) || encodeURIComponent(workerDept)}`}
  className="hover:text-ink-900"
  >
- {workerDept}
+ {formatDepartmentDisplayName(workerDept)}
  </Link>
  <span className="text-ink-300">/</span>
  </>
@@ -185,7 +185,7 @@ export default function WorkerAttendanceHistory() {
  </h1>
  {workerDept && (
  <p className="mt-1 text-sm text-ink-500">
- {workerDept}{workerTeam ? ` · ${workerTeam}` : ""}
+ {formatDepartmentDisplayName(workerDept)}{workerTeam ? ` · ${workerTeam}` : ""}
  </p>
  )}
  <select

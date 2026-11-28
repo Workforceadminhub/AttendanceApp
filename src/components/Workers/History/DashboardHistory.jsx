@@ -6,6 +6,7 @@ import { getNextSunday, getSundayDisplayDate } from "../../../utils/getDate";
 import { getDepartmentByUser } from "../../../utils/getDepartment";
 import { ADMIN_ENUMS } from "../../../utils/enums";
 import { checkAdminStatus } from "../../../utils/checkAdminStatus";
+import { formatDepartmentDisplayName } from "../../../utils/routeObject";
 import { getUserRole } from "../../../utils/getUserRole";
 import { useAdminSelectOptions } from "../../../contexts/DepartmentsContext";
 
@@ -78,7 +79,7 @@ export default function DashboardHistory() {
           <div className="min-w-0">
             <div className="qc-eyebrow">History · Dashboard</div>
             <h1 className="mt-1 text-2xl sm:text-3xl font-medium text-ink-900 tracking-tight break-words">
-              {isAdminMember ? team?.team : team?.department}
+              {isAdminMember ? team?.team : formatDepartmentDisplayName(team?.department)}
             </h1>
             <p className="mt-1 text-sm text-ink-500">
               <span className="qc-num text-ink-700">

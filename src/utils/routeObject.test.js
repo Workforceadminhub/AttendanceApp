@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getEffectiveRouteList, departmentNameForApi, getAdminSelectOptions, getDepartmentEntry, getDepartmentNameFromRoute, getDepartmentRoute, getTeamForDepartment, isSameDepartment, isSameTeam, setDynamicDepartments } from "./routeObject";
+import { getEffectiveRouteList, departmentNameForApi, formatDepartmentDisplayName, getAdminSelectOptions, getDepartmentEntry, getDepartmentNameFromRoute, getDepartmentRoute, getTeamForDepartment, isSameDepartment, isSameTeam, setDynamicDepartments } from "./routeObject";
 
 afterEach(() => setDynamicDepartments(null));
 beforeEach(() => setDynamicDepartments([{name:"Call Centre", route:"/api-call", team:"Ministry"}]));
@@ -70,5 +70,12 @@ describe("API department authority", () => {
     expect(isSameTeam("Program", "Programs")).toBe(true);
     expect(isSameTeam("Districts", "Ministry")).toBe(false);
     expect(isSameTeam("", "Districts")).toBe(false);
+  });
+
+  it("displays Workforce Admin as Wadata while keeping other names intact", () => {
+    expect(formatDepartmentDisplayName("Workforce Admin")).toBe("Wadata");
+    expect(formatDepartmentDisplayName(" workforce admin ")).toBe("Wadata");
+    expect(formatDepartmentDisplayName("Sound")).toBe("Sound");
+    expect(formatDepartmentDisplayName("")).toBe("");
   });
 });

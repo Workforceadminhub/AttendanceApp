@@ -335,7 +335,7 @@ const ROUTE_SLUG_LABELS = {
   ld: "Leadership Development",
   wfg: "Workforce Growth",
   sm: "Special Ministries",
-  wadata: "Wadata",
+  wadata: "Workforce Admin",
   subheadsmin: "Ministry Team Leadership",
   leadeff: "Leadership Effectiveness",
   lrecruit: "Leadership Recruitment",

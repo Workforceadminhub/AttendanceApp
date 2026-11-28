@@ -62,6 +62,12 @@ describe("pageMeta", () => {
     expect(resolvePageMeta("/department/ld/workers").title).toBe(
       `Leadership Development Workers · ${APP_NAME}`
     );
+    expect(resolvePageMeta("/dashboard/wadata").title).toBe(
+      `Workforce Admin Dashboard · ${APP_NAME}`
+    );
+    expect(resolvePageMeta("/attendance/wadata").title).toBe(
+      `Workforce Admin Attendance · ${APP_NAME}`
+    );
   });
 
   it("applies title, description, OG, and Twitter meta tags to document.head", () => {

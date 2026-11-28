@@ -72,9 +72,9 @@ describe("API department authority", () => {
     expect(isSameTeam("", "Districts")).toBe(false);
   });
 
-  it("displays Workforce Admin as Wadata while keeping other names intact", () => {
-    expect(formatDepartmentDisplayName("Workforce Admin")).toBe("Wadata");
-    expect(formatDepartmentDisplayName(" workforce admin ")).toBe("Wadata");
+  it("preserves department display names including Workforce Admin", () => {
+    expect(formatDepartmentDisplayName("Workforce Admin")).toBe("Workforce Admin");
+    expect(formatDepartmentDisplayName(" Workforce Admin ")).toBe("Workforce Admin");
     expect(formatDepartmentDisplayName("Sound")).toBe("Sound");
     expect(formatDepartmentDisplayName("")).toBe("");
   });

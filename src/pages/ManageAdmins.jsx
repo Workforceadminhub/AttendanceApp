@@ -17,7 +17,7 @@ import {
  assignAccessByEmail,
 } from "../services/admins";
 import { fetchDepartments } from "../services/departments";
-import { fetchHubTeams } from "../services/hub/teams";
+import { fetchHubSubTeams, fetchHubTeams } from "../services/hub/teams";
 import {
  getEffectiveRouteList,
  getPostLoginPath,
@@ -84,6 +84,7 @@ export default function ManageAdmins() {
  const [admins, setAdmins] = useState([]);
  const [departments, setDepartments] = useState([]);
  const [hubTeamOptions, setHubTeamOptions] = useState([]);
+ const [hubSubTeamOptions, setHubSubTeamOptions] = useState([]);
  const [isLoading, setIsLoading] = useState(false);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const hasFetched = useRef(false);
@@ -156,17 +157,42 @@ export default function ManageAdmins() {
  ),
  ].sort((a, b) => a.localeCompare(b));
  return names.map((name) => ({ value: name, label: name }));
- }, []);
+ }, [departments]);
 
- const landingRoute = useMemo(
- () =>
- resolveAdminRoute({
+ // Sub-teams from GET /api/hub/sub-teams (fallback to departmentOptions if empty)
+ const subTeamOptions = useMemo(
+ () => (hubSubTeamOptions.length > 0 ? hubSubTeamOptions : departmentOptions),
+ [hubSubTeamOptions, departmentOptions]
+ );
+
+ const findSubTeamOption = useCallback(
+ (name) => {
+ if (!name) return null;
+ const lower = String(name).trim().toLowerCase();
+ return (
+ hubSubTeamOptions.find((s) => s.value.toLowerCase() === lower) || null
+ );
+ },
+ [hubSubTeamOptions]
+ );
+
+ const isAddSubTeamAdmin = includeRole && formData.role === "sub-team-admin";
+ const isEditSubTeamAdmin =
+ (updateRole ? editFormData.role : selectedAdmin?.role) === "sub-team-admin";
+ const isEmailSubTeamAdmin = emailFormData.role === "sub-team-admin";
+
+ const landingRoute = useMemo(() => {
+ const resolved = resolveAdminRoute({
  role: includeRole ? formData.role : undefined,
  department: formData.department,
  team: formData.team,
- }),
- [formData.department, formData.team, formData.role, includeRole]
- );
+ });
+ if (resolved) return resolved;
+ if (isAddSubTeamAdmin) {
+ return findSubTeamOption(formData.department)?.route || "";
+ }
+ return "";
+ }, [formData.department, formData.team, formData.role, includeRole, isAddSubTeamAdmin, findSubTeamOption]);
 
   // Group departments by team for permissions UI
   const permissionsByTeam = useMemo(() => {
@@ -181,7 +207,7 @@ export default function ManageAdmins() {
     return Object.keys(groups)
       .sort()
       .map((team) => ({ team, departments: Array.from(new Set(groups[team])).sort() }));
-  }, []);
+  }, [departments]);
 
   // Set of currently active department and meta team names for filtering out stale permission tokens
   const activeDeptAndTeamNames = useMemo(() => {
@@ -206,8 +232,11 @@ export default function ManageAdmins() {
         if (name && d.isactive !== false) names.add(name);
       });
     }
+    hubSubTeamOptions.forEach((st) => {
+      if (st?.value) names.add(st.value);
+    });
     return names;
-  }, [departments]);
+  }, [departments, hubSubTeamOptions]);
 
   // Clean and deduplicate permissions, filtering out obsolete renamed department names
   const getCleanPermissions = useCallback(
@@ -253,14 +282,16 @@ export default function ManageAdmins() {
  const loadDepartments = useCallback(async () => {
  if (!isSuperAdmin) return;
  try {
- const [data, teams] = await Promise.all([
+ const [data, teams, subTeams] = await Promise.all([
  fetchDepartments(),
  fetchHubTeams().catch(() => []),
+ fetchHubSubTeams().catch(() => []),
  ]);
  setDepartments(Array.isArray(data) ? data : []);
  setHubTeamOptions(Array.isArray(teams) ? teams : []);
+ setHubSubTeamOptions(Array.isArray(subTeams) ? subTeams : []);
  } catch {
- // Silent fail - departments/teams are for dropdown options
+ // Silent fail - departments/teams/sub-teams are for dropdown options
  }
  }, [isSuperAdmin]);
 
@@ -936,23 +967,33 @@ export default function ManageAdmins() {
 
  <div>
  <label className="block text-sm font-medium text-ink-700 mb-1">
- Department *
+ {isAddSubTeamAdmin ? "Sub-team *" : "Department *"}
  </label>
  <Select
- options={departmentOptions}
+ options={isAddSubTeamAdmin ? subTeamOptions : departmentOptions}
  value={
- departmentOptions.find((d) => d.value === formData.department) || null
+ (isAddSubTeamAdmin ? subTeamOptions : departmentOptions).find(
+ (d) => d.value === formData.department
+ ) || (formData.department ? { value: formData.department, label: formData.department } : null)
  }
  onChange={(opt) => {
  const department = opt?.value || "";
- const teamForDept = department ? getTeamForDepartment(department) : null;
+ const teamForDept =
+ (isAddSubTeamAdmin ? opt?.team : null) ||
+ (department ? getTeamForDepartment(department) : null);
+ const subTeamDepts =
+ isAddSubTeamAdmin && Array.isArray(opt?.departments) && opt.departments.length > 0
+ ? opt.departments
+ : null;
  setFormData((prev) => ({
  ...prev,
  department,
  team: teamForDept ? [teamForDept] : prev.team,
+ permissions:
+ subTeamDepts && prev.permissions.length === 0 ? subTeamDepts : prev.permissions,
  }));
  }}
- placeholder="Select department"
+ placeholder={isAddSubTeamAdmin ? "Select sub-team" : "Select department"}
  styles={selectStyles}
  menuPlacement="auto"
  menuPortalTarget={typeof document !== "undefined" ? document.body : null}
@@ -1063,21 +1104,27 @@ export default function ManageAdmins() {
 
  <div>
  <label className="block text-sm font-medium text-ink-700 mb-1">
- Department
+ {isEditSubTeamAdmin ? "Sub-team" : "Department"}
  </label>
  <Select
- options={departmentOptions}
- value={departmentOptions.find((d) => d.value === editFormData.department) || null}
+ options={isEditSubTeamAdmin ? subTeamOptions : departmentOptions}
+ value={
+ (isEditSubTeamAdmin ? subTeamOptions : departmentOptions).find(
+ (d) => d.value === editFormData.department
+ ) || (editFormData.department ? { value: editFormData.department, label: editFormData.department } : null)
+ }
  onChange={(opt) => {
  const department = opt?.value || "";
- const teamForDept = department ? getTeamForDepartment(department) : null;
+ const teamForDept =
+ (isEditSubTeamAdmin ? opt?.team : null) ||
+ (department ? getTeamForDepartment(department) : null);
  setEditFormData((prev) => ({
  ...prev,
  department,
  team: teamForDept ? [teamForDept] : prev.team,
  }));
  }}
- placeholder="Select department"
+ placeholder={isEditSubTeamAdmin ? "Select sub-team" : "Select department"}
  styles={selectStyles}
  menuPlacement="auto"
  menuPortalTarget={typeof document !== "undefined" ? document.body : null}
@@ -1120,7 +1167,9 @@ export default function ManageAdmins() {
  role: updateRole ? editFormData.role : selectedAdmin?.role,
  department: editFormData.department,
  team: editFormData.team,
- }) || "No automatic route available"
+ }) ||
+ (isEditSubTeamAdmin ? findSubTeamOption(editFormData.department)?.route : "") ||
+ "No automatic route available"
  }
  disabled
  className="mt-1 block w-full rounded-md border-ink-200 bg-cream-200 text-ink-500 sm:text-sm border px-3 py-2 cursor-not-allowed"
@@ -1294,23 +1343,33 @@ export default function ManageAdmins() {
 
  <div>
  <label className="block text-sm font-medium text-ink-700 mb-1">
- Department
+ {isEmailSubTeamAdmin ? "Sub-team" : "Department"}
  </label>
  <Select
- options={departmentOptions}
+ options={isEmailSubTeamAdmin ? subTeamOptions : departmentOptions}
  value={
- departmentOptions.find((d) => d.value === emailFormData.department) || null
+ (isEmailSubTeamAdmin ? subTeamOptions : departmentOptions).find(
+ (d) => d.value === emailFormData.department
+ ) || (emailFormData.department ? { value: emailFormData.department, label: emailFormData.department } : null)
  }
  onChange={(opt) => {
  const department = opt?.value || "";
- const teamForDept = department ? getTeamForDepartment(department) : null;
+ const teamForDept =
+ (isEmailSubTeamAdmin ? opt?.team : null) ||
+ (department ? getTeamForDepartment(department) : null);
+ const subTeamDepts =
+ isEmailSubTeamAdmin && Array.isArray(opt?.departments) && opt.departments.length > 0
+ ? opt.departments
+ : null;
  setEmailFormData((prev) => ({
  ...prev,
  department,
  team: teamForDept ? [teamForDept] : prev.team,
+ permissions:
+ subTeamDepts && prev.permissions.length === 0 ? subTeamDepts : prev.permissions,
  }));
  }}
- placeholder="Select department (optional)"
+ placeholder={isEmailSubTeamAdmin ? "Select sub-team (optional)" : "Select department (optional)"}
  styles={selectStyles}
  menuPlacement="auto"
  menuPortalTarget={typeof document !== "undefined" ? document.body : null}

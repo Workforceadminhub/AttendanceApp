@@ -1,18 +1,24 @@
 import React from "react";
 import Select from "react-select";
 
-// Map for assigning background colors to options
+// Map for assigning editorial status colors to attendance options
 export const ATTENDANCE_COLORS = {
-  Present: "#c6f6d5",
-  Absent: "#fed7d7",
-  Online: "#bee3f8",
-  "Out of town/travelled": "#fefcbf",
-  Work: "#fbd38d",
-  Sick: "#c4f1f9",
-  "Family issue": "#fbb6ce",
-  "School exam": "#d6bcfa",
-  "Not reachable": "#e2e8f0",
-  Inactive: "#e2e2e2",
+  Present: "#EFF3ED",
+  Absent: "#F8E5E1",
+  Online: "#EBF3FA",
+  "Out of town/travelled": "#F8F1DE",
+  Work: "#FBEFE9",
+  Sick: "#EBF3FA",
+  "Family issue": "#F8E5E1",
+  "School exam": "#F3EEFA",
+  "Not reachable": "#F0F0EB",
+  Inactive: "#E5E5E0",
+};
+
+const ATTENDANCE_TEXT_COLORS = {
+  Present: "#2F5127",
+  Absent: "#A8311E",
+  Online: "#1E4E79",
 };
 
 // Customize the styles for react-select. Built once at module level (one
@@ -22,29 +28,69 @@ export const ATTENDANCE_COLORS = {
 const makeStyles = (disabled, invalid = false, colorCoded = true) => ({
   control: (base, state) => ({
     ...base,
-    borderRadius: "10px",
-    backgroundColor: disabled ? "#fbfbfc" : "#ffffff",
+    minHeight: "36px",
+    borderRadius: "8px",
+    fontSize: "0.8125rem",
+    backgroundColor: disabled ? "#F4F4EE" : "#FFFFFF",
     borderColor: invalid
-      ? "#dc2626"
+      ? "#A8311E"
       : state.isFocused
-      ? "#3182ce"
-      : base.borderColor,
+      ? "#0A0E1A"
+      : "#C7C7C2",
     boxShadow: invalid
       ? state.isFocused
-        ? "0 0 0 2px rgba(220, 38, 38, 0.35)"
-        : "0 0 0 1px #dc2626"
+        ? "0 0 0 3px rgba(168, 49, 30, 0.14)"
+        : "0 0 0 1px #A8311E"
       : state.isFocused
-      ? "0 0 0 2px rgba(66, 153, 225, 0.6)"
-      : base.boxShadow,
-    cursor: disabled ? "not-allowed" : "default",
+      ? "0 0 0 3px rgba(10, 14, 26, 0.08)"
+      : "none",
+    "&:hover": {
+      borderColor: invalid ? "#A8311E" : state.isFocused ? "#0A0E1A" : "#9A9A95",
+    },
+    cursor: disabled ? "not-allowed" : "text",
+    transition: "border-color 150ms ease, box-shadow 150ms ease",
+  }),
+  valueContainer: (base) => ({
+    ...base,
+    padding: "2px 8px",
+  }),
+  placeholder: (base) => ({
+    ...base,
+    color: "#9A9A95",
+    fontSize: "0.8125rem",
+  }),
+  input: (base) => ({
+    ...base,
+    color: "#0A0E1A",
+    fontSize: "0.8125rem",
+    margin: 0,
+    padding: 0,
+  }),
+  indicatorSeparator: () => ({
+    display: "none",
+  }),
+  dropdownIndicator: (base, state) => ({
+    ...base,
+    padding: "4px 6px",
+    color: state.isFocused ? "#0A0E1A" : "#6B6B66",
+    "&:hover": { color: "#0A0E1A" },
+  }),
+  clearIndicator: (base) => ({
+    ...base,
+    padding: "4px",
+    color: "#9A9A95",
+    "&:hover": { color: "#0A0E1A" },
   }),
   menu: (base) => ({
     ...base,
     zIndex: 999999,
-    maxHeight: "220px",
-    overflowY: "auto",
-    borderRadius: "8px",
-    boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+    marginTop: "4px",
+    borderRadius: "10px",
+    border: "1px solid #E5E5E0",
+    backgroundColor: "#FFFFFF",
+    boxShadow:
+      "0 10px 25px -5px rgba(10, 14, 26, 0.08), 0 4px 10px -4px rgba(10, 14, 26, 0.05)",
+    overflow: "hidden",
   }),
   menuPortal: (base) => ({
     ...base,
@@ -52,35 +98,46 @@ const makeStyles = (disabled, invalid = false, colorCoded = true) => ({
   }),
   menuList: (base) => ({
     ...base,
-    maxHeight: "200px",
+    maxHeight: "220px",
     overflowY: "auto",
     padding: "4px",
   }),
   option: (base, { data, isFocused, isSelected }) => {
-    const color = colorCoded ? ATTENDANCE_COLORS[data?.label] : undefined;
+    const statusBg = colorCoded ? ATTENDANCE_COLORS[data?.label] : undefined;
+    const statusText = colorCoded ? ATTENDANCE_TEXT_COLORS[data?.label] : undefined;
     return {
       ...base,
       backgroundColor: isSelected
-        ? color || "#e2e8f0"
+        ? statusBg || "#F0F0EB"
         : isFocused
-        ? "#edf2f7"
-        : color || "#ffffff",
-      color: "#1a202c",
-      width: isSelected ? "100%" : base.width,
-      padding: "10px",
-      borderRadius: "4px",
-      margin: "2px 0",
+        ? "#F4F4EE"
+        : "#FFFFFF",
+      color: statusText || "#0A0E1A",
+      fontWeight: isSelected ? 600 : 400,
+      fontSize: "0.8125rem",
+      lineHeight: "1.25rem",
+      padding: "7px 10px",
+      borderRadius: "6px",
+      margin: "1px 0",
       cursor: "pointer",
+      "&:active": {
+        backgroundColor: statusBg || "#E5E5E0",
+      },
     };
   },
   singleValue: (base, { data }) => {
-    const color = colorCoded ? ATTENDANCE_COLORS[data?.label] : undefined;
+    const statusBg = colorCoded ? ATTENDANCE_COLORS[data?.label] : undefined;
+    const statusText = colorCoded ? ATTENDANCE_TEXT_COLORS[data?.label] : undefined;
     return {
       ...base,
-      backgroundColor: color,
-      borderRadius: "8px",
-      padding: color ? "4px 8px" : "2px 0",
-      color: "#1a202c",
+      backgroundColor: statusBg || "transparent",
+      color: statusText || "#0A0E1A",
+      borderRadius: statusBg ? "6px" : 0,
+      padding: statusBg ? "2px 8px" : 0,
+      fontSize: "0.8125rem",
+      fontWeight: statusBg ? 500 : 400,
+      maxWidth: "100%",
+      width: statusBg ? "fit-content" : "auto",
     };
   },
 });
@@ -102,6 +159,7 @@ export default function ReactSelectDropdown({
   className = "w-full min-w-0 sm:w-44 md:w-52 lg:w-64 xl:w-64",
   disabled = false,
   isClearable = true,
+  isSearchable = true,
   invalid = false,
   colorCoded = true,
   ariaDescribedBy,
@@ -128,10 +186,15 @@ export default function ReactSelectDropdown({
         value={value}
         defaultValue={defaultValue}
         isDisabled={disabled}
+        isSearchable={isSearchable}
+        openMenuOnFocus={isSearchable}
         placeholder={placeholder || title}
         aria-label={title || placeholder}
         aria-invalid={invalid ? "true" : "false"}
         aria-describedby={ariaDescribedBy}
+        noOptionsMessage={({ inputValue }) =>
+          inputValue ? `No match for "${inputValue}"` : "No options"
+        }
         styles={styles}
         isClearable={isClearable}
         menuPlacement="auto"

@@ -133,13 +133,14 @@ const AttendanceDropdown = memo(function AttendanceDropdown({
  <div>
  <ReactSelectDropdown
  title="Reason for absent"
- placeholder="Select reason for absent"
+ placeholder="Search reason..."
  disabled={isLocked}
  value={reasonValue}
  onChange={(selected) => updateAbsentReason(selected, person)}
  options={reasonOptions}
  invalid={isReasonInvalid}
  colorCoded={false}
+ isSearchable
  ariaDescribedBy={isReasonInvalid ? errorId : undefined}
  className={className}
  />

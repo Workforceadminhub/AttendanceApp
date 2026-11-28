@@ -10,6 +10,7 @@ import { nominationDepartments } from "../../../utils/nominationScope";
 import { isSameDepartment } from "../../../utils/routeObject";
 import { getUserRole } from "../../../utils/getUserRole";
 import { getNextSunday } from "../../../utils/getDate";
+import { matchesSearchQuery } from "../../../utils/search";
 import {
   fetchTraining,
   fetchNominations,
@@ -85,10 +86,18 @@ export default function NominateWorkers() {
   );
 
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return workers;
+    if (!search.trim()) return workers;
     return workers.filter((w) =>
-      `${workerNameOf(w)} ${w.department ?? ""}`.toLowerCase().includes(term)
+      matchesSearchQuery(w, search, {
+        getFields: (row) => [
+          workerNameOf(row),
+          row.fullname,
+          row.firstname,
+          row.lastname,
+          row.othername,
+          row.department,
+        ],
+      })
     );
   }, [workers, search]);
 

@@ -20,6 +20,7 @@ import { TEAM_STRUCTURE, EXCEL_COLORS, buildTeamNameLookup } from "../../utils/m
 import { formatDate } from "../../utils/meeting/formatDate";
 import { DISTRICT_SUB_TEAM_OPTIONS } from "./atoms";
 import { LEADERS_MEETING_CAMPUSES } from "./CreateWorkerStep";
+import { matchesSearchQuery } from "../../utils/search";
 
 const CAMPUS_LOOKUP = Object.fromEntries(
   LEADERS_MEETING_CAMPUSES.map((c) => [c.toLowerCase(), c])
@@ -362,12 +363,19 @@ export default function MeetingReport({ meetingType, metric }) {
     if (status === "no response" && (r.is_confirmed === true || r.is_confirmed === false)) return false;
 
     if (deferredSearch.trim()) {
-      const q = deferredSearch.toLowerCase();
       if (
-        !r.name?.toLowerCase().includes(q) &&
-        !r.department?.toLowerCase().includes(q) &&
-        !r.team?.toLowerCase().includes(q) &&
-        !r.campus?.toLowerCase().includes(q)
+        !matchesSearchQuery(r, deferredSearch, {
+          getFields: (row) => [
+            row.name,
+            row.fullname,
+            row.firstname,
+            row.lastname,
+            row.othername,
+            row.department,
+            row.team,
+            row.campus,
+          ],
+        })
       )
         return false;
     }

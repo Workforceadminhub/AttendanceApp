@@ -1,5 +1,6 @@
 import apiRequest from "../utils/apiClient";
 import { getUser } from "../utils/getUser";
+import { executeSmartSearch, normalizeSearchQuery } from "../utils/search";
 
 /**
  * Split a full name string ("Chidi Bede Enwereji") into { firstName, lastName }.
@@ -99,8 +100,8 @@ export function normalizeWorkersBallWorker(raw = {}) {
  * GET /api/workers-ball/search?name={query}
  */
 export async function searchWorkersBall(name) {
-  const trimmed = String(name || "").trim();
-  if (!trimmed) return [];
+  const cleaned = normalizeSearchQuery(name);
+  if (!cleaned) return [];
 
   const fetchByQuery = async (q) => {
     const response = await apiRequest(
@@ -128,30 +129,9 @@ export async function searchWorkersBall(name) {
     return rows.map(normalizeWorkersBallWorker);
   };
 
-  const primaryResults = await fetchByQuery(trimmed);
-  const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-
-  if (primaryResults.length > 0 || tokens.length <= 1) {
-    return primaryResults;
-  }
-
-  // Fallback for multi-word searches (e.g. "grace nw" matching "Grace Chizoba Nwannukwu")
-  const firstTokenResults = await fetchByQuery(tokens[0]);
-  return firstTokenResults.filter((w) => {
-    const haystack = [
-      w.name,
-      w.firstName,
-      w.lastName,
-      w.email,
-      w.phone,
-      w.department,
-      w.team,
-      w.role,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return tokens.every((tok) => haystack.includes(tok));
+  return executeSmartSearch({
+    query: cleaned,
+    fetchByTerm: fetchByQuery,
   });
 }
 

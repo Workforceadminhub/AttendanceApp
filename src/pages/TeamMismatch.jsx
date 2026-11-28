@@ -16,6 +16,7 @@ import { teamsAndDepartments, normalizeWorkerRole } from "../utils/teams";
 import apiRequest from "../utils/apiClient";
 import { getUserRole } from "../utils/getUserRole";
 import { getPostLoginPath } from "../utils/routeObject";
+import { matchesSearchQuery } from "../utils/search";
 
 /**
  * Normalize a department name so API variants like "Pastoral leader"
@@ -272,20 +273,29 @@ export default function TeamMismatch() {
  // Apply each column filter
  Object.entries(columnFilters).forEach(([column, filterValue]) => {
  if (filterValue && filterValue.trim() !== "") {
- const searchTerm = filterValue.toLowerCase().trim();
  filtered = filtered.filter((worker) => {
- let cellValue;
  if (column === "name") {
- cellValue = `${worker.firstname || ""} ${worker.lastname || ""}`;
- } else if (column === "suggestedTeam") {
- cellValue = getSuggestedTeam(worker.department) || "";
- } else {
- cellValue = worker[column];
+ return matchesSearchQuery(worker, filterValue, {
+ getFields: (w) => [
+ w.fullname,
+ w.fullnamereverse,
+ w.firstname,
+ w.othername,
+ w.middlename,
+ w.lastname,
+ ],
+ });
  }
+ const cellValue =
+ column === "suggestedTeam"
+ ? getSuggestedTeam(worker.department) || ""
+ : worker[column];
  if (cellValue === null || cellValue === undefined) {
  return false;
  }
- return String(cellValue).toLowerCase().includes(searchTerm);
+ return matchesSearchQuery(worker, filterValue, {
+ getFields: () => [cellValue],
+ });
  });
  }
  });

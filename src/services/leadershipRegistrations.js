@@ -1,4 +1,5 @@
 import apiRequest from "../utils/apiClient";
+import { executeSmartPaginatedSearch, normalizeSearchQuery } from "../utils/search";
 import { PUBLIC_LOOKUP_HINT, PUBLIC_SUBMIT_ERROR } from "../utils/safeMessages";
 
 /**
@@ -49,29 +50,52 @@ export const submitRegistration = async (data) => {
  * Returns: { data: [...], pagination: { page, limit, total, totalPages, hasNext, hasPrev } }
  */
 export const fetchRegistrations = async ({ page = 1, limit = 15, campus, course, search } = {}) => {
-  const params = { page, limit };
-  if (campus && campus !== "All Campuses") params.campus = campus;
-  if (course && course !== "All Courses") params.course = course;
-  if (search && search.trim()) params.search = search.trim();
+  const fetchPageByTerm = async (term, paging = { page, limit }) => {
+    const params = { page: paging.page, limit: paging.limit };
+    if (campus && campus !== "All Campuses") params.campus = campus;
+    if (course && course !== "All Courses") params.course = course;
+    if (term) params.search = term;
 
-  const response = await apiRequest(
-    "GET",
-    "/api/super/admin/leadership-registrations",
-    params
-  );
-  if (!response || response.error) {
-    throw new Error(response?.error || "Failed to load registrations.");
-  }
-  // Normalise: backend returns { data: [], pagination: {} }
-  return {
-    data: response.data ?? [],
-    pagination: response.pagination ?? {
-      page,
-      limit,
-      total: (response.data ?? []).length,
-      totalPages: 1,
-      hasNext: false,
-      hasPrev: false,
-    },
+    const response = await apiRequest(
+      "GET",
+      "/api/super/admin/leadership-registrations",
+      params
+    );
+    if (!response || response.error) {
+      throw new Error(response?.error || "Failed to load registrations.");
+    }
+    return {
+      data: response.data ?? [],
+      pagination: response.pagination ?? {
+        page: paging.page,
+        limit: paging.limit,
+        total: (response.data ?? []).length,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+    };
   };
+
+  const cleanedSearch = normalizeSearchQuery(search);
+  if (!cleanedSearch) {
+    return fetchPageByTerm("", { page, limit });
+  }
+
+  return executeSmartPaginatedSearch({
+    query: cleanedSearch,
+    page,
+    limit,
+    fetchPageByTerm,
+    fetchAllByTerm: async (term) => {
+      const first = await fetchPageByTerm(term, { page: 1, limit: 100 });
+      const rows = [...first.data];
+      const totalPages = first.pagination?.totalPages ?? 1;
+      for (let p = 2; p <= totalPages; p += 1) {
+        const next = await fetchPageByTerm(term, { page: p, limit: 100 });
+        rows.push(...next.data);
+      }
+      return rows;
+    },
+  });
 };

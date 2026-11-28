@@ -5,6 +5,8 @@ import Layout from "../../../components/Layout";
 import { Stat, Tag } from "../../../components/ui";
 import { useCanAction, useScopeFilter } from "../../../contexts/RBACContext";
 import { fetchTrainings } from "../../../services/hub/trainings";
+import { useDebouncedSearch } from "../../../hooks/useDebouncedSearch";
+import { normalizeSearchQuery } from "../../../utils/search";
 import { getUserRole } from "../../../utils/getUserRole";
 import { upcomingTrainingSession, kindLabel, statusTone } from "../../../utils/training";
 import { trainingConsoleCopy } from "./trainingConsoleCopy";
@@ -49,7 +51,9 @@ export default function TrainingList() {
 
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const { debouncedSearch, search: debouncedSearchTerm } = useDebouncedSearch();
+  const search = normalizeSearchQuery(debouncedSearchTerm);
   const [page, setPage] = useState(1);
   const canCreate = useCanAction("create_training");
   const [selectedTraining, setSelectedTraining] = useState(null);
@@ -223,7 +227,7 @@ export default function TrainingList() {
             </select>
 
             <input
-              type="text"
+              type="search"
               placeholder={
                 activeRoleView === "worker"
                   ? "Search my trainings..."
@@ -231,8 +235,13 @@ export default function TrainingList() {
                   ? "Search department trainings..."
                   : "Search all trainings..."
               }
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              value={searchInput}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSearchInput(value);
+                debouncedSearch(value);
+                setPage(1);
+              }}
               className="qc-input flex-1"
             />
           </div>

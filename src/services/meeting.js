@@ -1,4 +1,5 @@
 import apiRequest from "../utils/apiClient";
+import { executeSmartSearch, normalizeSearchQuery } from "../utils/search";
 
 const activeSessionTokens = {};
 const pendingSessionRequests = {};
@@ -107,20 +108,29 @@ export async function searchMeetingWorkers(name, ...args) {
     meetingType = "leaders";
   }
 
+  const cleaned = normalizeSearchQuery(name);
+  if (!cleaned) return [];
+
   const endpoint = `/api/meeting/${meetingType}/workers/search`;
-  return executeMeetingCall(meetingType, async (apiKey) => {
-    const response = await apiRequest(
-      "GET",
-      endpoint,
-      { name, date },
-      { headers: { "x-api-key": apiKey }, suppressConsoleError: true },
-      false
-    );
-    if (!response || response.error) {
-      throw new Error(response?.error || response?.message || "Search failed.");
-    }
-    return response.data ?? response;
-  });
+  return executeMeetingCall(meetingType, async (apiKey) =>
+    executeSmartSearch({
+      query: cleaned,
+      fetchByTerm: async (term) => {
+        const response = await apiRequest(
+          "GET",
+          endpoint,
+          { name: term, date },
+          { headers: { "x-api-key": apiKey }, suppressConsoleError: true },
+          false
+        );
+        if (!response || response.error) {
+          throw new Error(response?.error || response?.message || "Search failed.");
+        }
+        const rows = response.data ?? response;
+        return Array.isArray(rows) ? rows : [];
+      },
+    })
+  );
 }
 
 /**

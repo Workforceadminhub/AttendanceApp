@@ -5,6 +5,8 @@ import Layout from "../../../components/Layout";
 import { Tag } from "../../../components/ui";
 import { useCanAction } from "../../../contexts/RBACContext";
 import { fetchCourses } from "../../../services/hub/courses";
+import { useDebouncedSearch } from "../../../hooks/useDebouncedSearch";
+import { normalizeSearchQuery } from "../../../utils/search";
 
 const STATUS_TABS = [
   { key: "", label: "All" },
@@ -22,7 +24,9 @@ const STATUS_TONE = {
 
 export default function CourseList() {
   const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const { debouncedSearch, search: debouncedSearchTerm } = useDebouncedSearch();
+  const search = normalizeSearchQuery(debouncedSearchTerm);
   const [page, setPage] = useState(1);
   const canCreate = useCanAction("create_training");
 
@@ -73,10 +77,15 @@ export default function CourseList() {
             </div>
 
             <input
-              type="text"
+              type="search"
               placeholder="Search courses..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              value={searchInput}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSearchInput(value);
+                debouncedSearch(value);
+                setPage(1);
+              }}
               className="qc-input flex-1"
             />
           </div>

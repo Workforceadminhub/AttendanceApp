@@ -3,25 +3,37 @@ import { filterWorkersByPlacement } from "../utils/filterWorkers";
 import { getNextSunday } from "../utils/getDate";
 import apiRequest from "../utils/apiClient";
 import { resolveDepartmentParams, departmentNameForApi } from "../utils/routeObject";
+import {
+  executeSmartSearch,
+  executeSmartPaginatedSearch,
+  normalizeSearchQuery,
+  paginateSearchResults,
+} from "../utils/search";
 // import { WORKER_STATUS } from "../utils/enums";
 
 // Legacy positional permission arguments are ignored to keep existing callers compatible.
 // The API scopes every role using the Bearer access token.
 export const fetchWorkers = async (department, activeDate, _permissions, search = "") => {
   const dateForAttendance = activeDate || getNextSunday();
-  const params = {
+  const baseParams = {
     department: departmentNameForApi(department),
     activeDate: dateForAttendance,
     isAdmin: false,
   };
 
-  
-  // Add search parameter if provided
-  if (search && search.trim()) {
-    params.search = search.trim();
+  const cleanedSearch = normalizeSearchQuery(search);
+  if (!cleanedSearch) {
+    return requestAllWorkerPages("/api/workers", baseParams);
   }
-  
-  return requestAllWorkerPages("/api/workers", params);
+
+  return executeSmartSearch({
+    query: cleanedSearch,
+    fetchByTerm: (term) =>
+      requestAllWorkerPages("/api/workers", {
+        ...baseParams,
+        ...(term ? { search: term } : {}),
+      }),
+  });
 };
 
 export const fetchUnmarkedWorkers = async (team, activeDate) => {
@@ -37,19 +49,27 @@ export const fetchUnmarkedWorkers = async (team, activeDate) => {
  * FETCH_ALL_PAGE_LIMIT, to reuse it instead of requesting page 1 again.
  */
 export const fetchAdminWorkers = async (team, activeGroup, activeDate, search = "", _permissions = [], { signal, first } = {}) => {
-  const params = {
+  const baseParams = {
     team,
     activeGroup,
     activeDate,
     isAdmin: true,
   };
-  
-  // Add search parameter if provided
-  if (search && search.trim()) {
-    params.search = search.trim();
+
+  const cleanedSearch = normalizeSearchQuery(search);
+  if (!cleanedSearch) {
+    return requestAllWorkerPages("/api/workers", baseParams, { signal, first });
   }
-  
-  return requestAllWorkerPages("/api/workers", params, { signal, first });
+
+  return executeSmartSearch({
+    query: cleanedSearch,
+    fetchByTerm: (term) =>
+      requestAllWorkerPages(
+        "/api/workers",
+        { ...baseParams, ...(term ? { search: term } : {}) },
+        { signal, first: term === cleanedSearch ? first : undefined }
+      ),
+  });
 };
 
 /** One server page of admin workers plus normalized pagination metadata. */
@@ -60,18 +80,38 @@ export const fetchAdminWorkersPage = async (
   _permissions = [],
   { page = 1, limit = FETCH_ALL_PAGE_LIMIT, search = "", signal } = {}
 ) => {
-  const params = {
+  const baseParams = {
     team,
     activeGroup,
     activeDate,
     isAdmin: true,
+  };
+
+  const fetchPageByTerm = async (term, paging = { page, limit }) => {
+    const params = {
+      ...baseParams,
+      page: paging.page,
+      limit: paging.limit,
+      ...(term ? { search: term } : {}),
+    };
+    const response = await apiRequest("GET", "/api/workers", params, signal ? { signal } : undefined);
+    if (!response || response.error) throw new Error(response?.error || "Failed to fetch workers");
+    return unwrapPaginated(response, paging);
+  };
+
+  const cleanedSearch = normalizeSearchQuery(search);
+  if (!cleanedSearch) {
+    return fetchPageByTerm("", { page, limit });
+  }
+
+  return executeSmartPaginatedSearch({
+    query: cleanedSearch,
     page,
     limit,
-    ...(search && search.trim() ? { search: search.trim() } : {}),
-  };
-  const response = await apiRequest("GET", "/api/workers", params, signal ? { signal } : undefined);
-  if (!response || response.error) throw new Error(response?.error || "Failed to fetch workers");
-  return unwrapPaginated(response, { page, limit });
+    fetchPageByTerm,
+    fetchAllByTerm: (term) =>
+      requestAllWorkerPages("/api/workers", { ...baseParams, ...(term ? { search: term } : {}) }, { signal }),
+  });
 };
 
 /**
@@ -296,22 +336,43 @@ const isSet = (value) => Boolean(value) && value !== "All";
 export async function listSuperAdminWorkers({ page = 1, limit = DEFAULT_PAGE_LIMIT, ...options } = {}) {
   if (isSet(options.team) && isSet(options.department)) {
     const rows = await fetchAllSuperAdminWorkers(options);
-    const totalPages = Math.max(1, Math.ceil(rows.length / limit));
-    const current = Math.min(page, totalPages);
-    return {
-      data: rows.slice((current - 1) * limit, current * limit),
-      pagination: { page: current, limit, total: rows.length, totalPages, hasNext: current < totalPages, hasPrev: current > 1 },
-    };
+    return paginateSearchResults(rows, page, limit);
   }
-  const result = await requestSuperAdminWorkers({ ...options, page, limit });
-  return unwrapPaginated(result, { page, limit });
+  const cleanedSearch = normalizeSearchQuery(options.search);
+  if (!cleanedSearch) {
+    const result = await requestSuperAdminWorkers({ ...options, page, limit });
+    return unwrapPaginated(result, { page, limit });
+  }
+
+  return executeSmartPaginatedSearch({
+    query: cleanedSearch,
+    page,
+    limit,
+    fetchPageByTerm: async (term, paging) => {
+      const result = await requestSuperAdminWorkers({ ...options, search: term, ...paging });
+      return unwrapPaginated(result, paging);
+    },
+    fetchAllByTerm: (term) =>
+      fetchAllPages(
+        ({ page: p, limit: l }) => requestSuperAdminWorkers({ ...options, search: term, page: p, limit: l }),
+        { pageSize: FETCH_ALL_PAGE_LIMIT }
+      ),
+  });
 }
 
 /** Fetch the complete super-admin directory using the same filters as its pages. */
 export async function fetchAllSuperAdminWorkers(options = {}) {
+  const cleanedSearch = normalizeSearchQuery(options.search);
+  const fetchPages = (term) =>
+    fetchAllPages(
+      ({ page, limit }) => requestSuperAdminWorkers({ ...options, search: term, page, limit }),
+      { pageSize: FETCH_ALL_PAGE_LIMIT }
+    );
+
   // Filter after collection so an OR-filtered server page with no intersection
   // matches cannot hide matching workers on a later page.
-  const rows = await fetchAllPages(({ page, limit }) => requestSuperAdminWorkers({ ...options, page, limit }),
-    { pageSize: FETCH_ALL_PAGE_LIMIT });
+  const rows = cleanedSearch
+    ? await executeSmartSearch({ query: cleanedSearch, fetchByTerm: fetchPages })
+    : await fetchPages("");
   return filterWorkersByPlacement(rows, options);
 }

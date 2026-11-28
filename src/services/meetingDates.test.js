@@ -16,7 +16,7 @@ beforeEach(() => {
 it.each(["leaders", "workers"])("passes the selected date on every %s meeting API operation", async (type) => {
   const date = "2026-09-19";
   await searchMeetingWorkers("Ada", null, date, type);
-  expect(apiRequest).toHaveBeenLastCalledWith("GET", `/api/meeting/${type}/workers/search`, { name: "Ada", date }, expect.any(Object), false);
+  expect(apiRequest).toHaveBeenCalledWith("GET", `/api/meeting/${type}/workers/search`, { name: "Ada", date }, expect.any(Object), false);
   await createMeetingWorker({ meeting_date: date, is_confirmed: true }, null, type);
   expect(apiRequest).toHaveBeenLastCalledWith("POST", `/api/meeting/${type}/workers`, expect.objectContaining({ meeting_date: date }), expect.any(Object), false);
   await updateMeetingWorker(1, { meeting_date: date, is_confirmed: true }, null, type);

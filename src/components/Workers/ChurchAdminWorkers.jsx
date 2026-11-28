@@ -13,6 +13,7 @@ import Layout from "../Layout";
 import { ADMIN_ENUMS } from "../../utils/enums";
 import { checkAdminStatus } from "../../utils/checkAdminStatus";
 import { useDebouncedSearch } from "../../hooks/useDebouncedSearch";
+import { normalizeSearchQuery } from "../../utils/search";
 import apiRequest from "../../utils/apiClient";
 import { teamsAndDepartments } from "../../utils/teams";
 import {
@@ -69,25 +70,7 @@ function ChurchAdminDirectory() {
  // Debounced search hook
  const { debouncedSearch, search: debouncedSearchTerm } = useDebouncedSearch();
 
- // Normalize phone number for search (remove leading 0 if present)
- const normalizePhoneNumber = (phoneNumber) => {
- if (!phoneNumber) return phoneNumber;
- // Remove leading 0 if present
- return phoneNumber.startsWith('0') ? phoneNumber.substring(1) : phoneNumber;
- };
-
- // Check if search term looks like a phone number and normalize it
- const normalizeSearchTerm = (term) => {
- if (!term) return term;
- 
- // Check if the term looks like a phone number (starts with 0 or is all digits)
- const phoneRegex = /^0?\d{10,11}$/;
- if (phoneRegex.test(term.trim())) {
- return normalizePhoneNumber(term.trim());
- }
- 
- return term.trim();
- };
+ const normalizeSearchTerm = normalizeSearchQuery;
 
  // Initialize filter data on component mount
  useEffect(() => {
@@ -426,7 +409,7 @@ function ChurchAdminDirectory() {
  </div>
  <input
  type="text"
- placeholder="Search by first name, last name, or phone number..."
+ placeholder="Search by full name or phone number..."
  value={searchTerm}
  onChange={(e) => handleSearch(e.target.value)}
  className="block w-full pl-10 pr-3 py-2 border border-ink-300 rounded-md leading-5 bg-white placeholder:text-ink-500 focus:outline-none focus:placeholder:text-ink-400 focus:ring-1 focus:ring-ink-900/10 focus:border-ink-900 sm:text-sm"

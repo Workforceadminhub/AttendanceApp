@@ -530,9 +530,6 @@ export default function UnmarkedAttendance() {
  Department
  </th>
  <th className="px-3 py-3.5 text-left text-sm font-semibold text-ink-900">
- Phone number
- </th>
- <th className="px-3 py-3.5 text-left text-sm font-semibold text-ink-900">
  Birthday
  </th>
  <th className="px-3 py-3.5 text-left text-sm font-semibold text-ink-900">
@@ -551,13 +548,6 @@ export default function UnmarkedAttendance() {
  </td>
  <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
  {person.department}
- </td>
- <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
- {person.phonenumber
- ? person.phonenumber.startsWith("0")
- ? person.phonenumber
- : `0${person.phonenumber}`
- : ""}
  </td>
  <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
  {person.birthdate}
@@ -615,13 +605,6 @@ export default function UnmarkedAttendance() {
  <div>
  <p className="font-medium text-ink-900">
  {person.fullname}
- </p>
- <p className="text-sm text-ink-500">
- {person.phonenumber
- ? person.phonenumber.startsWith("0")
- ? person.phonenumber
- : `0${person.phonenumber}`
- : ""}
  </p>
  </div>
  <span className="text-sm text-ink-500">

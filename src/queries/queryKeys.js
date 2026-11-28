@@ -14,6 +14,7 @@ export const queryKeys = {
   departmentWorkers: key("departmentWorkers"),
   sundayAttendance: key("sundayAttendance"),
   attendanceHistory: key("attendanceHistory"),
+  attendanceOptions: key("attendanceOptions"),
   auditLogs: key("auditLogs"),
   hub: {
     trainings: key("hub-trainings"),

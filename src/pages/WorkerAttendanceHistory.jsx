@@ -108,8 +108,9 @@ export default function WorkerAttendanceHistory() {
  if (match) {
  if (!foundWorker) foundWorker = match;
  const status = (match.attendance || "").toString().trim();
+ const reason = (match.reason || "").toString().trim();
  if (status) {
- recs.push({ date: sunday, status });
+ recs.push({ date: sunday, status, reason });
  }
  }
  }
@@ -303,6 +304,11 @@ export default function WorkerAttendanceHistory() {
  >
  {record.status}
  </span>
+ {record.reason && (
+ <span className="ml-2 text-xs text-ink-500">
+ {record.reason}
+ </span>
+ )}
  </td>
  </tr>
  ))}

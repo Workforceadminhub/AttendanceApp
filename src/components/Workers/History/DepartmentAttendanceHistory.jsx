@@ -367,14 +367,21 @@ export default function DepartmentAttendanceHistory() {
                           <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
                             {/* Read-only here, so a coloured label instead of a
                                 disabled react-select per row (up to 100). */}
-                            <div className="w-48 pr-4">
+                            <div className="w-56 pr-4">
                               {person?.attendance ? (
-                                <span
-                                  className="inline-flex rounded-lg px-2 py-1 text-sm text-ink-900"
-                                  style={{ backgroundColor: ATTENDANCE_COLORS[person.attendance] }}
-                                >
-                                  {person.attendance}
-                                </span>
+                                <div className="flex flex-col items-start gap-1">
+                                  <span
+                                    className="inline-flex rounded-lg px-2 py-1 text-sm text-ink-900"
+                                    style={{ backgroundColor: ATTENDANCE_COLORS[person.attendance] }}
+                                  >
+                                    {person.attendance}
+                                  </span>
+                                  {person.reason && (
+                                    <span className="text-xs text-ink-500 whitespace-normal">
+                                      {person.reason}
+                                    </span>
+                                  )}
+                                </div>
                               ) : (
                                 "-"
                               )}

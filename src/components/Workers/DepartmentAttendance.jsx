@@ -8,7 +8,14 @@ import {
  fetchWorkers,
  removeWorker,
 } from "../../services/workers";
-import { addAttendance, fetchAttendanceSummary, invalidateAttendanceQueries } from "../../services/attendance";
+import {
+ DEFAULT_ATTENDANCE_OPTIONS,
+ addAttendance,
+ fetchAttendanceSummary,
+ invalidateAttendanceQueries,
+ isAbsentStatus,
+} from "../../services/attendance";
+import { useAttendanceOptions } from "../../hooks/useAttendanceQueries";
 import { applyPendingPicks } from "../../utils/attendanceSummary";
 import { FETCH_ALL_PAGE_LIMIT } from "../../utils/pagination";
 import { toast } from "react-toastify";
@@ -75,35 +82,74 @@ function updateOrAddWorker(array, newWorker) {
  return [...array, newWorker];
 }
 
-// Separate component for the attendance dropdown to reduce duplication.
-// Memoized (with a stable updateAttendance) so marking one worker re-renders
-// that row's select only, not all 100 on the page.
+// Separate component for the attendance status + conditional absent reason dropdowns.
+// Memoized (with stable callbacks) so marking one worker re-renders
+// that row's selects only, not all 100 on the page.
 const AttendanceDropdown = memo(function AttendanceDropdown({
  person,
+ pendingEntry,
  disabled,
  attendanceIsClosed,
  updateAttendance,
- options,
+ updateAbsentReason,
+ statusOptions,
+ reasonOptions,
+ reasonMissing,
  className,
 }) {
+ const isLocked = Boolean(disabled || person.attendance || attendanceIsClosed);
+ const currentStatus = pendingEntry?.attendance ?? person?.attendance ?? "";
+ const currentReason = pendingEntry
+ ? pendingEntry.reason ?? ""
+ : person?.reason ?? "";
+ const showReason = isAbsentStatus(currentStatus);
+
+ const statusValue = currentStatus
+ ? statusOptions.find(
+ (opt) => opt.label.toLowerCase() === currentStatus.toLowerCase()
+ ) || { value: currentStatus, label: currentStatus }
+ : null;
+
+ const reasonValue = currentReason
+ ? reasonOptions.find(
+ (opt) => opt.label.toLowerCase() === currentReason.toLowerCase()
+ ) || { value: currentReason, label: currentReason }
+ : null;
+
+ const errorId = `absent-reason-error-${person.id}`;
+ const isReasonInvalid = !isLocked && Boolean(reasonMissing);
+
  return (
+ <div className={`flex flex-col gap-2 ${className || ""}`}>
  <ReactSelectDropdown
  title="Mark attendance"
- disabled={disabled || person.attendance || attendanceIsClosed}
- defaultValue={
- person?.attendance
- ? {
- value: person.attendance.toLowerCase(),
- label: person.attendance,
- }
- : undefined
- }
- onChange={(selected) =>
- selected?.value !== null && updateAttendance(selected, person)
- }
- options={options}
+ disabled={isLocked}
+ value={statusValue}
+ onChange={(selected) => updateAttendance(selected, person)}
+ options={statusOptions}
  className={className}
  />
+ {showReason && (
+ <div>
+ <ReactSelectDropdown
+ title="Reason for absent"
+ placeholder="Select reason for absent"
+ disabled={isLocked}
+ value={reasonValue}
+ onChange={(selected) => updateAbsentReason(selected, person)}
+ options={reasonOptions}
+ invalid={isReasonInvalid}
+ ariaDescribedBy={isReasonInvalid ? errorId : undefined}
+ className={className}
+ />
+ {isReasonInvalid && (
+ <p id={errorId} className="mt-1 text-xs text-brick whitespace-normal">
+ Please select a reason for absence.
+ </p>
+ )}
+ </div>
+ )}
+ </div>
  );
 });
 
@@ -570,23 +616,15 @@ export default function DepartmentAttendance() {
  });
  }, [summarySource, attendance, team?.department]);
 
- const options = useMemo(
- () => [
- { value: "present", label: "Present" },
- { value: "online", label: "Online" },
- { value: "absent", label: "Absent" },
- {
- value: "out-of-town",
- label: "Out of town/travelled",
- },
- { value: "work", label: "Work" },
- { value: "sick", label: "Sick" },
- { value: "family-issue", label: "Family issue" },
- { value: "school-exam", label: "School exam" },
- { value: "not-reachable", label: "Not reachable" },
- { value: "inactive", label: "Inactive" },
- ],
- []
+ const { data: attendanceOptions = DEFAULT_ATTENDANCE_OPTIONS } = useAttendanceOptions();
+ const statusOptions = attendanceOptions?.statuses ?? DEFAULT_ATTENDANCE_OPTIONS.statuses;
+ const reasonOptions = attendanceOptions?.reasons ?? DEFAULT_ATTENDANCE_OPTIONS.reasons;
+
+ const [missingReasonIds, setMissingReasonIds] = useState(() => new Set());
+
+ const pendingByWorkerId = useMemo(
+ () => new Map(attendance.map((item) => [item.workerid, item])),
+ [attendance]
  );
 
  // Show department column for:
@@ -639,7 +677,10 @@ export default function DepartmentAttendance() {
 
  // Unsaved picks belong to the live Sunday; drop them when viewing history.
  useEffect(() => {
- if (isHistoryMode) setAttendance([]);
+ if (isHistoryMode) {
+ setAttendance([]);
+ setMissingReasonIds(new Set());
+ }
  }, [isHistoryMode, selectedSunday]);
 
  // Reset department filter if selected department no longer in available list
@@ -681,24 +722,100 @@ export default function DepartmentAttendance() {
  };
 
  const updateAttendance = useCallback((selected, person) => {
+ if (!selected?.label) {
+ setAttendance((prev) => prev.filter((item) => item.workerid !== person.id));
+ setMissingReasonIds((prev) => {
+ if (!prev.has(person.id)) return prev;
+ const next = new Set(prev);
+ next.delete(person.id);
+ return next;
+ });
+ return;
+ }
+
+ const nextStatus = selected.label;
  setPickedFrom((prev) =>
  prev.has(person.id)
  ? prev
  : new Map(prev).set(person.id, { status: person.attendance, scope: summaryScope })
  );
- setAttendance((prev) =>
- updateOrAddWorker(prev, {
+
+ if (!isAbsentStatus(nextStatus)) {
+ setMissingReasonIds((prev) => {
+ if (!prev.has(person.id)) return prev;
+ const next = new Set(prev);
+ next.delete(person.id);
+ return next;
+ });
+ }
+
+ setAttendance((prev) => {
+ const existing = prev.find((item) => item.workerid === person.id);
+ const nextEntry = {
  workerid: person.id,
  name: person.fullname,
- attendance: selected?.label,
- department: team.department,
- team: team.team,
+ attendance: nextStatus,
+ department: person.department || team.department,
+ team: person.team || team.team,
  attendancedate: dateForAttendance,
- })
- );
+ };
+ if (isAbsentStatus(nextStatus) && existing?.reason) {
+ nextEntry.reason = existing.reason;
+ }
+ return updateOrAddWorker(prev, nextEntry);
+ });
  }, [team.department, team.team, dateForAttendance, summaryScope]);
 
+ const updateAbsentReason = useCallback((selected, person) => {
+ const nextReason = selected?.label || "";
+ if (nextReason) {
+ setMissingReasonIds((prev) => {
+ if (!prev.has(person.id)) return prev;
+ const next = new Set(prev);
+ next.delete(person.id);
+ return next;
+ });
+ }
+ setAttendance((prev) => {
+ const existing = prev.find((item) => item.workerid === person.id);
+ const base = existing || {
+ workerid: person.id,
+ name: person.fullname,
+ attendance: person.attendance || "Absent",
+ department: person.department || team.department,
+ team: person.team || team.team,
+ attendancedate: dateForAttendance,
+ };
+ const nextEntry = { ...base, attendance: "Absent" };
+ if (nextReason) {
+ nextEntry.reason = nextReason;
+ } else {
+ delete nextEntry.reason;
+ }
+ return updateOrAddWorker(prev, nextEntry);
+ });
+ }, [team.department, team.team, dateForAttendance]);
+
  const saveAttendance = async () => {
+ if (!attendance.length) {
+ toast.info("No attendance changes to save");
+ return;
+ }
+
+ const missingIds = attendance
+ .filter((entry) => isAbsentStatus(entry.attendance) && !String(entry.reason || "").trim())
+ .map((entry) => entry.workerid);
+
+ if (missingIds.length > 0) {
+ setMissingReasonIds(new Set(missingIds));
+ toast.error(
+ missingIds.length === 1
+ ? "Please select a reason for the absent worker before saving."
+ : `Please select a reason for all ${missingIds.length} absent workers before saving.`
+ );
+ return;
+ }
+
  try {
  setAttendanceLoading(true);
  await addAttendance(attendance);
@@ -714,12 +831,22 @@ export default function DepartmentAttendance() {
  });
  // Write the saved statuses into the cached breakdown rows so it stays
  // right without re-downloading every worker in scope.
- const savedById = new Map(attendance.map((a) => [a.workerid, a.attendance]));
+ const savedById = new Map(attendance.map((a) => [a.workerid, a]));
  queryClient.setQueryData(breakdownQueryKey, (rows) =>
  Array.isArray(rows)
- ? rows.map((r) => (savedById.has(r.id) ? { ...r, attendance: savedById.get(r.id) } : r))
+ ? rows.map((r) =>
+ savedById.has(r.id)
+ ? {
+ ...r,
+ attendance: savedById.get(r.id).attendance,
+ reason: savedById.get(r.id).reason,
+ }
+ : r
+ )
  : rows
  );
+ setAttendance([]);
+ setMissingReasonIds(new Set());
  // Refetches the table (on screen) and drops other cached attendance.
  invalidateAttendanceQueries(queryClient);
  setAttendanceLoading(false);
@@ -1044,10 +1171,14 @@ export default function DepartmentAttendance() {
  <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
  <AttendanceDropdown
  person={person}
+ pendingEntry={pendingByWorkerId.get(person.id)}
  disabled={disableForAdminRole || isHistoryMode}
  attendanceIsClosed={attendanceIsClosed}
  updateAttendance={updateAttendance}
- options={options}
+ updateAbsentReason={updateAbsentReason}
+ statusOptions={statusOptions}
+ reasonOptions={reasonOptions}
+ reasonMissing={missingReasonIds.has(person.id)}
  />
  </td>
  <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
@@ -1114,10 +1245,14 @@ export default function DepartmentAttendance() {
  <div className="pt-2 flex space-x-3">
  <AttendanceDropdown
  person={person}
+ pendingEntry={pendingByWorkerId.get(person.id)}
  disabled={disableForAdminRole || isHistoryMode}
  attendanceIsClosed={attendanceIsClosed}
  updateAttendance={updateAttendance}
- options={options}
+ updateAbsentReason={updateAbsentReason}
+ statusOptions={statusOptions}
+ reasonOptions={reasonOptions}
+ reasonMissing={missingReasonIds.has(person.id)}
  className="w-full"
  />
  {activeDelete && !isHistoryMode && (

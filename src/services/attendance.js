@@ -84,12 +84,134 @@ export const fetchAttendanceSummary = async (team, activeGroup, activeDate, { si
   return response.data;
 };
 
+export const DEFAULT_ATTENDANCE_STATUSES = [
+  "Present",
+  "Absent",
+  "Online",
+];
+
+export const DEFAULT_ABSENT_REASONS = [
+  "Work",
+  "School/Exams",
+  "Family Engagement",
+  "Health Reasons",
+  "Traveling for a season",
+  "Maternity Leave",
+  "Bereavement",
+  "Serving on church assignment elsewhere",
+  "Travelled",
+  "Transport",
+  "Watched online",
+  "Fatigue",
+  "Worked late",
+  "Went to another church",
+  "Went to another campus",
+  "Financial reasons",
+  "Distance",
+  "Could not be reached",
+  "No particular reason",
+  "No longer serving",
+  "Left church",
+  "Relocated",
+];
+
+function normalizeOptionList(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const options = [];
+  for (const item of list) {
+    if (item == null) continue;
+    let label = "";
+    let value = "";
+    if (typeof item === "string" || typeof item === "number") {
+      label = String(item).trim();
+      value = label;
+    } else if (typeof item === "object") {
+      label = String(
+        item.label ?? item.name ?? item.title ?? item.value ?? ""
+      ).trim();
+      value = String(
+        item.value ?? item.label ?? item.name ?? item.title ?? ""
+      ).trim();
+    }
+    if (!label || !value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push({ value, label });
+  }
+  return options;
+}
+
+export const DEFAULT_ATTENDANCE_OPTIONS = {
+  statuses: normalizeOptionList(DEFAULT_ATTENDANCE_STATUSES),
+  reasons: normalizeOptionList(DEFAULT_ABSENT_REASONS),
+};
+
+export function normalizeAttendanceOptions(raw) {
+  const payload =
+    raw?.data && !Array.isArray(raw.data) && typeof raw.data === "object"
+      ? raw.data
+      : raw && typeof raw === "object"
+        ? raw
+        : {};
+
+  const rawStatuses =
+    payload.statuses ??
+    payload.status ??
+    payload.attendanceStatuses ??
+    payload.attendance_statuses;
+
+  const rawReasons =
+    payload.reasons ??
+    payload.absentReasons ??
+    payload.absent_reasons ??
+    payload.reasonForAbsent ??
+    payload.reason_for_absent ??
+    payload.absent_reason;
+
+  const statuses = normalizeOptionList(rawStatuses);
+  const reasons = normalizeOptionList(rawReasons);
+
+  return {
+    statuses: statuses.length > 0 ? statuses : DEFAULT_ATTENDANCE_OPTIONS.statuses,
+    reasons: reasons.length > 0 ? reasons : DEFAULT_ATTENDANCE_OPTIONS.reasons,
+  };
+}
+
+export const isAbsentStatus = (status) =>
+  String(status || "").trim().toLowerCase() === "absent";
+
+/**
+ * Fetches attendance status and absent-reason options from
+ * GET /api/hub/attendance/options, falling back to the standard lists if any
+ * key is missing.
+ */
+export const fetchAttendanceOptions = async ({ signal } = {}) => {
+  const response = await apiRequest(
+    "GET",
+    "/api/hub/attendance/options",
+    undefined,
+    signal ? { signal } : undefined
+  );
+  if (!response || response.error) {
+    throw new Error(response?.error || "Failed to fetch attendance options");
+  }
+  return normalizeAttendanceOptions(response);
+};
+
 // const table = "attendance2";
 export const addAttendance = async (attendance) => {
   try {
-    const mappedAttendance = attendance.map(i => {
-      return {...i, id: ulid()}
-    })
+    const mappedAttendance = attendance.map((entry) => {
+      const { reason, ...rest } = entry;
+      const trimmedReason = typeof reason === "string" ? reason.trim() : "";
+      const record = { ...rest, id: ulid() };
+      if (isAbsentStatus(record.attendance) && trimmedReason) {
+        record.reason = trimmedReason;
+      }
+      return record;
+    });
     const response = await apiRequest("POST", "/api/attendance/add", {
       attendance: mappedAttendance,
     });

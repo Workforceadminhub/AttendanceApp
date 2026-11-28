@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchAdminAttendance, fetchAttendance } from "../services/attendance";
+import {
+  DEFAULT_ATTENDANCE_OPTIONS,
+  fetchAdminAttendance,
+  fetchAttendance,
+  fetchAttendanceOptions,
+} from "../services/attendance";
 import { fetchHistoryOptions } from "../services/history";
+import { queryKeys } from "../queries/queryKeys";
 
 /**
  * Attendance summary rows for a date (or date range), cached with React
@@ -54,5 +60,19 @@ export function useHistoryOptions() {
   return useQuery({
     ...historyDatesQuery,
     select: (dates) => (Array.isArray(dates) ? dates : []).map((item) => ({ label: item, value: item })),
+  });
+}
+
+/**
+ * Attendance statuses and absent-reason options from GET /api/hub/attendance/options.
+ * Uses DEFAULT_ATTENDANCE_OPTIONS as placeholderData so selects render immediately
+ * and remain usable if the options endpoint is temporarily unavailable.
+ */
+export function useAttendanceOptions() {
+  return useQuery({
+    queryKey: queryKeys.attendanceOptions(),
+    queryFn: ({ signal }) => fetchAttendanceOptions({ signal }),
+    staleTime: 60 * 60 * 1000,
+    placeholderData: DEFAULT_ATTENDANCE_OPTIONS,
   });
 }

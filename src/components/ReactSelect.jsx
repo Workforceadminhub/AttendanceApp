@@ -16,16 +16,24 @@ export const ATTENDANCE_COLORS = {
 };
 
 // Customize the styles for react-select. Built once at module level (one
-// object per disabled state): the attendance page renders up to 100 of these
-// selects, and new style objects every render forced react-select to redo its
-// style work each time.
-const makeStyles = (disabled) => ({
+// object per disabled/invalid state): the attendance page renders up to 100
+// of these selects, and new style objects every render forced react-select to
+// redo its style work each time.
+const makeStyles = (disabled, invalid = false) => ({
   control: (base, state) => ({
     ...base,
     borderRadius: "10px",
     backgroundColor: disabled ? "#fbfbfc" : "#ffffff",
-    borderColor: state.isFocused ? "#3182ce" : base.borderColor,
-    boxShadow: state.isFocused
+    borderColor: invalid
+      ? "#dc2626"
+      : state.isFocused
+      ? "#3182ce"
+      : base.borderColor,
+    boxShadow: invalid
+      ? state.isFocused
+        ? "0 0 0 2px rgba(220, 38, 38, 0.35)"
+        : "0 0 0 1px #dc2626"
+      : state.isFocused
       ? "0 0 0 2px rgba(66, 153, 225, 0.6)"
       : base.boxShadow,
     cursor: disabled ? "not-allowed" : "default",
@@ -51,7 +59,7 @@ const makeStyles = (disabled) => ({
   option: (base, { data, isFocused, isSelected }) => ({
     ...base,
     backgroundColor: isSelected
-      ? ATTENDANCE_COLORS[data?.label]
+      ? ATTENDANCE_COLORS[data?.label] || "#e2e8f0"
       : isFocused
       ? "#edf2f7"
       : ATTENDANCE_COLORS[data?.label],
@@ -66,13 +74,14 @@ const makeStyles = (disabled) => ({
     ...base,
     backgroundColor: ATTENDANCE_COLORS[data?.label],
     borderRadius: "8px",
-    padding: "4px 8px",
+    padding: ATTENDANCE_COLORS[data?.label] ? "4px 8px" : "2px 0",
     color: "#1a202c",
   }),
 });
 
-const ENABLED_STYLES = makeStyles(false);
-const DISABLED_STYLES = makeStyles(true);
+const ENABLED_STYLES = makeStyles(false, false);
+const INVALID_ENABLED_STYLES = makeStyles(false, true);
+const DISABLED_STYLES = makeStyles(true, false);
 
 export default function ReactSelectDropdown({
   title,
@@ -84,10 +93,20 @@ export default function ReactSelectDropdown({
   className = "w-full min-w-0 sm:w-44 md:w-52 lg:w-64 xl:w-64",
   disabled = false,
   isClearable = true,
+  invalid = false,
+  ariaDescribedBy,
+  inputId,
 }) {
+  const styles = disabled
+    ? DISABLED_STYLES
+    : invalid
+    ? INVALID_ENABLED_STYLES
+    : ENABLED_STYLES;
+
   return (
     <div className={className}>
       <Select
+        inputId={inputId}
         options={options}
         onChange={(selectedOption) => onChange(selectedOption)}
         value={value}
@@ -95,7 +114,9 @@ export default function ReactSelectDropdown({
         isDisabled={disabled}
         placeholder={placeholder || title}
         aria-label={title || placeholder}
-        styles={disabled ? DISABLED_STYLES : ENABLED_STYLES}
+        aria-invalid={invalid ? "true" : "false"}
+        aria-describedby={ariaDescribedBy}
+        styles={styles}
         isClearable={isClearable}
         menuPlacement="auto"
         menuPosition="fixed"

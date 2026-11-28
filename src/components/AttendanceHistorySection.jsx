@@ -207,6 +207,11 @@ export default function AttendanceHistorySection({ permissions }) {
  </td>
  <td className={`whitespace-nowrap px-3 py-3 font-medium ${statusColor}`}>
  {status}
+ {row.reason && (
+ <span className="ml-1.5 text-xs font-normal text-ink-500">
+ ({row.reason})
+ </span>
+ )}
  </td>
  </tr>
  );

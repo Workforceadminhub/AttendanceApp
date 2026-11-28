@@ -627,6 +627,15 @@ export default function DepartmentAttendance() {
  [attendance]
  );
 
+ const absentWithoutReasonCount = useMemo(
+ () =>
+ attendance.filter(
+ (entry) => isAbsentStatus(entry.attendance) && !String(entry.reason || "").trim()
+ ).length,
+ [attendance]
+ );
+ const hasMissingAbsentReason = absentWithoutReasonCount > 0;
+
  // Show department column for:
  // - Sub-team admins (multiple departments)
  // - Admin-level views (e.g. /attendance/admin/ministry)
@@ -1314,13 +1323,21 @@ export default function DepartmentAttendance() {
 
  {/* Save Button */}
  {!isAdminMember && !isHistoryMode && (
- <div className="mt-6 flex justify-end">
+ <div className="mt-6 flex flex-col items-end gap-2">
+ {hasMissingAbsentReason && (
+ <p role="status" className="text-xs text-brick">
+ {absentWithoutReasonCount === 1
+ ? "Select a reason for the absent worker to enable Save attendance."
+ : `Select a reason for all ${absentWithoutReasonCount} absent workers to enable Save attendance.`}
+ </p>
+ )}
  <button
+ type="button"
  className={`bg-ink-900 text-white px-4 py-2 rounded-lg w-full sm:w-auto ${
- attendanceLoading && "cursor-not-allowed opacity-75"
+ (attendanceLoading || hasMissingAbsentReason) && "cursor-not-allowed opacity-50"
  }`}
  onClick={saveAttendance}
- disabled={attendanceLoading}
+ disabled={attendanceLoading || hasMissingAbsentReason}
  >
  {attendanceLoading ? "Saving..." : "Save attendance"}
  </button>

@@ -331,38 +331,6 @@ export const STATIC_ROUTE_META = {
   ),
 };
 
-const ROUTE_SLUG_LABELS = {
-  ld: "Leadership Development",
-  wfg: "Workforce Growth",
-  sm: "Special Ministries",
-  wadata: "Workforce Admin",
-  subheadsmin: "Ministry Team Leadership",
-  leadeff: "Leadership Effectiveness",
-  lrecruit: "Leadership Recruitment",
-  leadtr: "Leadership Training",
-  pascares: "Pastoral Care",
-  dbsp: "Discipleship, Bible Study and Prayer",
-  mincc: "Call Centre",
-  rcam: "Recruitment and Assimilation",
-  crfn: "Career and Finance",
-  mdmn: "Medical Ministry",
-  edc: "Elders Care",
-  prm: "Prison Ministry",
-  kds: "Kids Support",
-  hod: "House of Dorcas",
-  lea: "Legal Aid",
-  sthm: "Sub Team Heads Membership",
-  dmu: "Communications (DMU)",
-  hiu: "Harvesters Intelligence Unit",
-  qa: "Quality Assurance",
-  ccg: "Christ Chosen Generation Community",
-  jdh: "Judah Community",
-  lvsp: "Living Spring Community",
-  znlife: "Zion Life Community",
-  koin: "Koinonia Community",
-  oojcomm: "Oil of Joy Community",
-};
-
 function formatSlug(slug = "") {
   return decodeURIComponent(slug)
     .replace(/[-_]+/g, " ")
@@ -375,8 +343,6 @@ function formatDepartmentSlug(slug = "", resolveDepartmentLabel) {
   if (!decoded) return "";
   const resolved = typeof resolveDepartmentLabel === "function" ? resolveDepartmentLabel(decoded) : "";
   if (resolved) return resolved;
-  const known = ROUTE_SLUG_LABELS[decoded.toLowerCase()];
-  if (known) return known;
   return formatSlug(decoded);
 }
 

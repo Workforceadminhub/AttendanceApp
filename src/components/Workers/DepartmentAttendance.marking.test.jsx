@@ -93,25 +93,24 @@ describe("DepartmentAttendance status and absent reason marking", () => {
     selectOption(statusSelects[0], "Present");
     expect(screen.queryByLabelText("Reason for absent")).not.toBeInTheDocument();
 
-    // 102 -> Absent (reason picker appears)
+    // 102 -> Absent (reason picker appears and Save button is disabled until a reason is picked)
     selectOption(statusSelects[1], "Absent");
     const reasonSelect = screen.getByLabelText("Reason for absent");
     expect(reasonSelect).toBeInTheDocument();
+    const saveButton = screen.getByRole("button", { name: "Save attendance" });
+    expect(saveButton).toBeDisabled();
 
-    // 103 -> Online (still only 1 reason picker)
+    // 103 -> Online (still only 1 reason picker, Save remains disabled)
     selectOption(statusSelects[2], "Online");
     expect(screen.getAllByLabelText("Reason for absent")).toHaveLength(1);
-
-    // Saving without a reason is blocked and shows validation error
-    fireEvent.click(screen.getByRole("button", { name: "Save attendance" }));
+    expect(saveButton).toBeDisabled();
     expect(addAttendance).not.toHaveBeenCalled();
-    expect(screen.getByText("Please select a reason for absence.")).toBeInTheDocument();
 
-    // Pick reason for 102 -> error clears and save succeeds with expected payload
+    // Pick reason for 102 -> Save button becomes enabled and save succeeds with expected payload
     selectOption(reasonSelect, "Work");
-    expect(screen.queryByText("Please select a reason for absence.")).not.toBeInTheDocument();
+    expect(saveButton).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save attendance" }));
+    fireEvent.click(saveButton);
     await waitFor(() => expect(addAttendance).toHaveBeenCalledTimes(1));
 
     const payload = addAttendance.mock.calls[0][0];

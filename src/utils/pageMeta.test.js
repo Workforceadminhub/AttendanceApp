@@ -1,15 +1,25 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { createElement } from "react";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { act, render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import {
   APP_NAME,
   applyPageMeta,
   renderMetaIntoHtml,
   resolvePageMeta,
 } from "./pageMeta";
+import PageMeta from "../components/PageMeta";
+import { setDynamicDepartments } from "./routeObject";
 
 describe("pageMeta", () => {
   beforeEach(() => {
     document.head.innerHTML = "";
     document.title = "";
+    setDynamicDepartments(null);
+  });
+
+  afterEach(() => {
+    setDynamicDepartments(null);
   });
 
   it("resolves root path to Workers Hub - Harvesters Gbagada", () => {
@@ -50,24 +60,41 @@ describe("pageMeta", () => {
     expect(resolvePageMeta("/verify/CERT-001").title).toBe(
       `Verify Certificate (CERT-001) · ${APP_NAME}`
     );
-    expect(resolvePageMeta("/dashboard/ld").title).toBe(
+    const resolver = (slug) =>
+      ({
+        ld: "Leadership Development",
+        wadata: "Workforce Admin",
+        diamont: "Diamond ET",
+      })[slug] || "";
+    expect(resolvePageMeta("/dashboard/ld", "", resolver).title).toBe(
       `Leadership Development Dashboard · ${APP_NAME}`
     );
-    expect(resolvePageMeta("/attendance/ld").title).toBe(
-      `Leadership Development Attendance · ${APP_NAME}`
+    expect(resolvePageMeta("/attendance/diamont", "", resolver).title).toBe(
+      `Diamond ET Attendance · ${APP_NAME}`
     );
-    expect(resolvePageMeta("/summary/ld").title).toBe(
-      `Leadership Development Summary · ${APP_NAME}`
-    );
-    expect(resolvePageMeta("/department/ld/workers").title).toBe(
-      `Leadership Development Workers · ${APP_NAME}`
-    );
-    expect(resolvePageMeta("/dashboard/wadata").title).toBe(
+    expect(resolvePageMeta("/dashboard/wadata", "", resolver).title).toBe(
       `Workforce Admin Dashboard · ${APP_NAME}`
     );
-    expect(resolvePageMeta("/attendance/wadata").title).toBe(
-      `Workforce Admin Attendance · ${APP_NAME}`
+  });
+
+  it("updates document.title reactively once /api/departments populates the catalog", () => {
+    render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ["/attendance/diamont"] },
+        createElement(PageMeta)
+      )
     );
+    expect(document.title).toBe(`Diamont Attendance · ${APP_NAME}`);
+
+    act(() => {
+      setDynamicDepartments([
+        { id: 68, name: "Diamond ET", team: "Programs", route: "/diamont", isactive: true },
+        { id: 132, name: "Workforce Admin", team: "Ministry", route: "/wadata", isactive: true },
+      ]);
+    });
+
+    expect(document.title).toBe(`Diamond ET Attendance · ${APP_NAME}`);
   });
 
   it("applies title, description, OG, and Twitter meta tags to document.head", () => {

@@ -134,6 +134,26 @@ export const routeObject = [
 let _dynamicList = null;
 let _sessionRoutes = [];
 let _inactiveNames = new Set();
+const _catalogListeners = new Set();
+
+function notifyCatalogListeners() {
+  _catalogListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // Listener errors should not break catalog updates
+    }
+  });
+}
+
+/** Subscribe to updates to the in-memory department/route catalog. */
+export function subscribeDepartmentCatalog(listener) {
+  if (typeof listener !== "function") return () => {};
+  _catalogListeners.add(listener);
+  return () => {
+    _catalogListeners.delete(listener);
+  };
+}
 
 export function isDepartmentActive(dept) {
   if (!dept) return false;
@@ -203,6 +223,7 @@ export function setDynamicDepartments(departments) {
   if (!Array.isArray(departments)) {
     _dynamicList = null;
     _inactiveNames = new Set();
+    notifyCatalogListeners();
     return;
   }
   const inactive = new Set();
@@ -228,6 +249,7 @@ export function setDynamicDepartments(departments) {
     .filter(Boolean);
   _dynamicList = mapped;
   _inactiveNames = inactive;
+  notifyCatalogListeners();
 }
 
 /** Current API catalog plus routes returned by sign-in; no static departments. */
@@ -265,10 +287,12 @@ export function ensureSessionRoute(authUser) {
   const entry = { department, route, team };
   if (_sessionRoutes.some((s) => s.route === route)) return;
   _sessionRoutes = [..._sessionRoutes, entry];
+  notifyCatalogListeners();
 }
 
 export function clearSessionRoutes() {
   _sessionRoutes = [];
+  notifyCatalogListeners();
 }
 
 /**
@@ -344,6 +368,7 @@ export function registerAdminRoute({ department, route, team }) {
   if (Array.isArray(_dynamicList)) {
     if (!_dynamicList.some((d) => d.route === normalized)) {
       _dynamicList = [..._dynamicList, entry];
+      notifyCatalogListeners();
     }
   }
 }

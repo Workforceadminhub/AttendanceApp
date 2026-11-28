@@ -148,6 +148,15 @@ export default function UnmarkedAttendance() {
  [attendance]
  );
 
+ const absentWithoutReasonCount = useMemo(
+ () =>
+ attendance.filter(
+ (entry) => isAbsentStatus(entry.attendance) && !String(entry.reason || "").trim()
+ ).length,
+ [attendance]
+ );
+ const hasMissingAbsentReason = absentWithoutReasonCount > 0;
+
  const attendanceSummary = useMemo(() => {
  if (!Array.isArray(data)) {
  return { total: 0, present: 0, absent: 0, unfilled: 0 };
@@ -650,13 +659,21 @@ export default function UnmarkedAttendance() {
 
  {/* Save Button */}
  {!isAdminMember && (
- <div className="mt-6 flex justify-end">
+ <div className="mt-6 flex flex-col items-end gap-2">
+ {hasMissingAbsentReason && (
+ <p role="status" className="text-xs text-brick">
+ {absentWithoutReasonCount === 1
+ ? "Select a reason for the absent worker before saving."
+ : `Select a reason for all ${absentWithoutReasonCount} absent workers before saving.`}
+ </p>
+ )}
  <button
+ type="button"
  className={`bg-ink-900 text-white px-4 py-2 rounded-lg w-full sm:w-auto ${
- attendanceLoading && "cursor-not-allowed opacity-75"
+ (attendanceLoading || hasMissingAbsentReason) && "cursor-not-allowed opacity-50"
  }`}
  onClick={saveAttendance}
- disabled={attendanceLoading}
+ disabled={attendanceLoading || hasMissingAbsentReason}
  >
  {attendanceLoading ? "Marking..." : "Mark Absent"}
  </button>

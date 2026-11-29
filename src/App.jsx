@@ -152,9 +152,9 @@ const AppRoutes = () => {
             <Route path="/workers-ball/invite/:token" element={<WorkersBallInvite />} />
             <Route path="/wb26/invite" element={<WorkersBallInvite />} />
             <Route path="/wb26/invite/:token" element={<WorkersBallInvite />} />
-            <Route path="/scan/wb26" element={<PrivateRoute><WorkersBallScanner /></PrivateRoute>} />
-            <Route path="/workers-ball/scan" element={<PrivateRoute><WorkersBallScanner /></PrivateRoute>} />
-            <Route path="/wb26/scan" element={<PrivateRoute><WorkersBallScanner /></PrivateRoute>} />
+            <Route path="/scan/wb26" element={<WorkersBallScanner />} />
+            <Route path="/workers-ball/scan" element={<WorkersBallScanner />} />
+            <Route path="/wb26/scan" element={<WorkersBallScanner />} />
             <Route path="/leadersmeeting/confirm" element={<LeadersMeetingConfirm />} />
             <Route path="/leaders-meeting" element={<LeadersMeetingPresent />} />
             <Route path="/workersmeeting/confirm" element={<WorkersMeetingConfirm />} />

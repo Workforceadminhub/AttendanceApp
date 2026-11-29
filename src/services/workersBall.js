@@ -374,7 +374,7 @@ export async function decodeQrCodeDataUrl(qrDataUrl) {
 }
 
 /**
- * 5. Scan a Workers Ball pass at the accreditation desk (signed-in staff only).
+ * 5. Scan a Workers Ball pass at the accreditation desk (public check-in endpoint).
  * POST /api/workers-ball/scan with { "scan": "HGWB-AB23CD" }
  * Sets the worker as attended and returns attended: true with their name.
  * Scanning the same code again returns "Already attended" and does not check them in a second time.
@@ -395,7 +395,7 @@ export async function scanWorkersBallPass(scanText) {
       "/api/workers-ball/scan",
       { scan: scanPayload },
       undefined,
-      true
+      false
     );
 
     if (response?.success === false) {

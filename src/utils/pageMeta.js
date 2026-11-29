@@ -31,10 +31,10 @@ export const DEFAULT_META = {
 const WB26_META = {
   title: "Workers Ball 2026 · Harvesters Gbagada",
   description:
-    "Harvesters International Christian Centre, Gbagada Campus — All Stars Workers Ball 2026: Jersey and Jazz. Sunday 29th November, 3PM at Harvesters Gbagada Main Auditorium. Dress Code: Jersey. Register and claim your official Gala Pass.",
+    "Harvesters International Christian Centre, Gbagada Campus — All Stars Workers Ball 2026: Jersey and Jazz. Sunday 29th November, 3PM at Harvesters Gbagada Main Auditorium. Dress Code: Jersey. Registration is now closed.",
   ogTitle: "Workers Ball 2026 · Harvesters Gbagada",
   ogDescription:
-    "All Stars Workers Ball 2026: Jersey and Jazz. Sunday 29th November, 3PM at Harvesters Gbagada Main Auditorium. Dress Code: Jersey. Register and claim your official Gala Pass.",
+    "All Stars Workers Ball 2026: Jersey and Jazz. Sunday 29th November, 3PM at Harvesters Gbagada Main Auditorium. Dress Code: Jersey. Registration is now closed.",
   ogImage: "/wb26-og.jpg",
   ogImageWidth: "1200",
   ogImageHeight: "630",

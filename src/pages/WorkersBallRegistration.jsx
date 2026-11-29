@@ -28,7 +28,7 @@ import ConfirmedStage from "../components/workersBall/ConfirmedStage";
  */
 export default function WorkersBallRegistration() {
   const uid = useId();
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(false);
 
   // Journey state machine:
   // "search" | "results" | "collectEmail" | "sendingOtp" | "verifyOtp" | "mintingPass" | "confirmed" | "alreadyRegistered"
@@ -78,7 +78,7 @@ export default function WorkersBallRegistration() {
   // Set dynamic browser tab title and OG metadata based on registration stage
   useEffect(() => {
     if (typeof document === "undefined") return;
-    let title = "Workers Ball 2026 · Harvesters Gbagada";
+    let title = "Registration Closed · Workers Ball 2026";
     if (stage === "confirmed") {
       title = profileForm.firstName
         ? `Gala Pass: ${profileForm.firstName} · Workers Ball 2026`
@@ -485,7 +485,7 @@ export default function WorkersBallRegistration() {
                       ? "Confirm Your Identity"
                       : stage === "collectEmail"
                         ? "Confirm Your Email"
-                        : "Registration Temporarily Paused"}
+                        : "Registration Closed"}
               </h1>
             </div>
             <div className="hidden sm:flex flex-col items-end text-right shrink-0">

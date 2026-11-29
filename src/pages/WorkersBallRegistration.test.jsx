@@ -13,22 +13,29 @@ afterEach(() => {
 });
 
 describe("WorkersBallRegistration (/wb26)", () => {
-  it("renders the opening animation and shows the registration paused / back up soon notice without a search input", async () => {
+  it("shows the registration closed notice immediately without a search input", () => {
     render(<WorkersBallRegistration />);
-    expect(
-      screen.getByRole("heading", { name: /Workers Ball/i })
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Skip Intro/i }));
 
     expect(
-      await screen.findByText(/Registration Will Be Back Up Soon/i)
+      screen.getByRole("heading", { name: /^Registration Closed$/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/New registrations are temporarily paused and will be back up shortly/i)
+      screen.getByText(/Workers Ball 2026 Registration is Closed/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/New registrations and invitation confirmations are no longer being accepted/i)
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Search Registry/i })
     ).not.toBeInTheDocument();
+  });
+
+  it("still allows replaying the opening animation from the header", () => {
+    render(<WorkersBallRegistration />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Replay Intro/i }));
+    expect(
+      screen.getByRole("button", { name: /Skip Intro/i })
+    ).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { SparklesIcon } from "@heroicons/react/24/outline";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
 
 export default function SearchStage(props) {
   const {
@@ -55,20 +55,20 @@ export default function SearchStage(props) {
 
                 <section className="wb26-panel qc-card p-6 sm:p-8 text-center space-y-4">
                   <div className="mx-auto w-12 h-12 rounded-full bg-sienna/10 border border-sienna/20 flex items-center justify-center text-sienna">
-                    <SparklesIcon className="h-6 w-6" />
+                    <LockClosedIcon className="h-6 w-6" />
                   </div>
                   <div className="space-y-2">
-                    <span className="qc-eyebrow">Status Update &middot; Workers Ball 2026</span>
+                    <span className="qc-eyebrow">Registration Closed &middot; Workers Ball 2026</span>
                     <h2 className="text-xl font-semibold text-ink-900">
-                      Registration Will Be Back Up Soon
+                      Workers Ball 2026 Registration is Closed
                     </h2>
                     <p className="text-sm text-ink-600 max-w-md mx-auto leading-relaxed">
-                      We&rsquo;re currently updating the Workers Ball 2026 registration portal. New registrations are temporarily paused and will be back up shortly.
+                      Registration for the Harvesters Gbagada All Stars Workers Ball 2026 has officially closed. New registrations and invitation confirmations are no longer being accepted.
                     </p>
                   </div>
                   <div className="rounded-xl border border-ink-200 bg-cream p-4 text-xs text-ink-600 max-w-md mx-auto leading-relaxed">
-                    If you received a personal invitation email, please use the unique link in your inbox to confirm your attendance and claim your{" "}
-                    <strong className="text-ink-900 font-mono">HGWB</strong> Gala Pass.
+                    Already registered? Check your email inbox for your official{" "}
+                    <strong className="text-ink-900 font-mono">HGWB</strong> Gala Pass and QR code to present at the accreditation desk.
                   </div>
                 </section>
               </div>

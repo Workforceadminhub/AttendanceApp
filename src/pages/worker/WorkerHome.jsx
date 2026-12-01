@@ -13,6 +13,7 @@ import {
 import Layout from "../../components/Layout";
 import LoadingState from "../../components/LoadingState";
 import { Stat } from "../../components/ui";
+import Announcements from "../../components/worker/Announcements";
 import SessionStatus from "../../components/worker/SessionStatus";
 import SuspendedNotice from "../../components/worker/SuspendedNotice";
 import { useCurrentSession, useMyAttendance } from "../../hooks/useWorkerSelfQueries";
@@ -176,6 +177,8 @@ export default function WorkerHome() {
           <p className="text-sm text-ink-700">No attendance session right now.</p>
         )}
       </section>
+
+      <Announcements />
 
       {attendance.error ? (
         <div role="alert" className="qc-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">

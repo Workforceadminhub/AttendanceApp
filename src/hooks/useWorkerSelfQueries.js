@@ -6,6 +6,15 @@ import {
   fetchMyAttendance,
   markMyAttendance,
 } from "../services/workerSelf";
+import { fetchMyDepartment, fetchMyProfile, updateMyProfile } from "../services/workerProfile";
+import {
+  createAnnouncement,
+  createSermon,
+  deleteAnnouncement,
+  deleteSermon,
+  fetchAnnouncements,
+  fetchSermons,
+} from "../services/workerContent";
 
 export function useActivationInvite(token) {
   return useQuery({
@@ -44,4 +53,44 @@ export function useMarkMyAttendance() {
       queryClient.invalidateQueries({ queryKey: queryKeys.myAttendance() });
     },
   });
+}
+
+export function useMyProfile() {
+  return useQuery({ queryKey: queryKeys.myProfile(), queryFn: fetchMyProfile });
+}
+
+export function useUpdateMyProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateMyProfile,
+    onSuccess: (profile) => queryClient.setQueryData(queryKeys.myProfile(), profile),
+  });
+}
+
+export function useMyDepartment() {
+  return useQuery({
+    queryKey: queryKeys.myDepartment(),
+    queryFn: fetchMyDepartment,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useSermons() {
+  return useQuery({ queryKey: queryKeys.sermons(), queryFn: fetchSermons });
+}
+
+export function useAnnouncements() {
+  return useQuery({ queryKey: queryKeys.announcements(), queryFn: fetchAnnouncements });
+}
+
+/** Add and remove for one kind of content: "sermons" or "announcements". */
+export function useContentMutations(kind) {
+  const queryClient = useQueryClient();
+  const [create, remove] =
+    kind === "sermons" ? [createSermon, deleteSermon] : [createAnnouncement, deleteAnnouncement];
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys[kind]() });
+  return {
+    create: useMutation({ mutationFn: create, onSuccess }),
+    remove: useMutation({ mutationFn: remove, onSuccess }),
+  };
 }

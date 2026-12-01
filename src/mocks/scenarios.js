@@ -81,6 +81,52 @@ export const SCENARIO_OPTIONS = {
       ["switch_fails", "Switch fails"],
     ],
   },
+  profile: {
+    label: "Profile",
+    options: [
+      ["editable", "Can edit"],
+      ["locked", "Locked"],
+      ["save_fails", "Save fails"],
+    ],
+  },
+  content: {
+    label: "Sermons and announcements",
+    options: [
+      ["some", "Some posted"],
+      ["empty", "Nothing posted"],
+      ["error", "Fails to load"],
+    ],
+  },
+  records: {
+    label: "Marked by",
+    options: [
+      ["mixed", "A mix of sources"],
+      ["error", "Fails to load"],
+    ],
+  },
+  correction: {
+    label: "On correction",
+    options: [
+      ["ok", "Saves"],
+      ["closed", "Session closed"],
+      ["forbidden", "Not allowed"],
+    ],
+  },
+  roles: {
+    label: "On role change",
+    options: [
+      ["ok", "Saves"],
+      ["no_account", "Worker has no account"],
+      ["forbidden", "Not allowed"],
+    ],
+  },
+  settings: {
+    label: "On settings save",
+    options: [
+      ["ok", "Saves"],
+      ["server_error", "Server error"],
+    ],
+  },
   history: {
     label: "History",
     options: [
@@ -133,9 +179,17 @@ export function setAccountOverride(account) {
   );
 }
 
+/** Anything else a mock remembers for the browser session, under "mock:<name>". */
+export function getMockState(name, fallback = null) {
+  return read(`mock:${name}`) ?? fallback;
+}
+
+export function setMockState(name, value) {
+  sessionStorage.setItem(`mock:${name}`, JSON.stringify(value));
+}
+
 export function resetMocks() {
-  sessionStorage.removeItem(SCENARIO_KEY);
-  sessionStorage.removeItem(RECORD_KEY);
-  sessionStorage.removeItem(ACCOUNTS_KEY);
-  sessionStorage.removeItem("mock:leadership");
+  Object.keys(sessionStorage)
+    .filter((key) => key.startsWith("mock:"))
+    .forEach((key) => sessionStorage.removeItem(key));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { Bars3Icon, XMarkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,9 +9,10 @@ import { clearDepartmentsCache } from "../contexts/DepartmentsContext";
 import { getUser } from "../utils/getUser";
 import { logoutSession } from "../utils/authSession";
 import { getUserRole } from "../utils/getUserRole";
-import { getDepartmentRoute } from "../utils/routeObject";
 import MobileSheet from "./ui/MobileSheet";
 import { useHubNav } from "../contexts/RBACContext";
+import { useWorkspaces } from "../hooks/useWorkspaces";
+import { WORKER_HOME_PATH, getDepartmentRoute } from "../utils/routeObject";
 
 /**
  * Quiet Cockpit Header.
@@ -162,8 +164,10 @@ export default function Header() {
     isTeamAdmin,
     isSubTeamAdmin,
     isHOD,
+    isWorker,
     isAdmin,
   } = getUserRole();
+  const { others: otherWorkspaces, switchTo, isSwitching } = useWorkspaces();
 
   const canAccessApprovals = isAdmin;
 
@@ -224,7 +228,9 @@ export default function Header() {
     ? `/dashboard/${hodDeptRoute}`
     : "/attendance/dashboard";
 
-  const homePage = isSuperAdmin
+  const homePage = isWorker
+    ? WORKER_HOME_PATH
+    : isSuperAdmin
     ? "/overview/super-admin"
     : isChurchAdminRole
     ? "/attendance/dashboard"
@@ -237,6 +243,11 @@ export default function Header() {
     { name: "Summary", href: summaryHref },
     { name: "Workers", href: hodWorkersHref },
     { name: "Attendance", href: hodAttendanceHref },
+  ];
+
+  const workerNav = [
+    { name: "Home", href: WORKER_HOME_PATH },
+    { name: "Attendance", href: `${WORKER_HOME_PATH}/attendance` },
   ];
 
   const adminNavPrimary = [
@@ -333,6 +344,8 @@ export default function Header() {
     ? "Sub-team Admin"
     : isHOD
     ? "HOD"
+    : isWorker
+    ? "Worker"
     : authUser?.department || "Worker";
 
   const firstLast = [
@@ -358,7 +371,7 @@ export default function Header() {
   const hasInitials = userInitials.length > 0;
 
   // Determine which top-level links to render
-  const topLinks = isHOD && !isAdmin ? hodNav : null;
+  const topLinks = isWorker ? workerNav : isHOD && !isAdmin ? hodNav : null;
 
   // Items from the desktop dropdowns that aren't already rendered in the
   // mobile "Main" section, deduped by href (headers kept only if followed
@@ -475,9 +488,36 @@ export default function Header() {
           ) : (
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2 text-sm">
-                <span className="qc-num text-2xs uppercase tracking-tag text-ink-500 px-2 py-0.5 border border-ink-200 rounded-sm">
-                  {roleLabel}
-                </span>
+                {otherWorkspaces.length > 0 ? (
+                  <Menu as="div" className="relative">
+                    <MenuButton
+                      disabled={isSwitching}
+                      aria-label={`${roleLabel}, switch workspace`}
+                      className="qc-num flex items-center gap-1 text-2xs uppercase tracking-tag text-ink-700 px-2 py-0.5 border border-ink-200 rounded-sm hover:border-ink-900 hover:text-ink-900 disabled:opacity-50"
+                    >
+                      {roleLabel}
+                      <ChevronDownIcon aria-hidden="true" className="h-3 w-3" />
+                    </MenuButton>
+                    <MenuItems className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-md border border-ink-200 bg-white py-1 focus:outline-none">
+                      <div className="qc-section-title border-b border-ink-100 px-3 py-2">Switch to</div>
+                      {otherWorkspaces.map((workspace) => (
+                        <MenuItem key={workspace.id}>
+                          <button
+                            type="button"
+                            onClick={() => switchTo(workspace.id)}
+                            className="block w-full px-3 py-2 text-left text-sm text-ink-700 data-[focus]:bg-cream-200 data-[focus]:text-ink-900"
+                          >
+                            {workspace.label}
+                          </button>
+                        </MenuItem>
+                      ))}
+                    </MenuItems>
+                  </Menu>
+                ) : (
+                  <span className="qc-num text-2xs uppercase tracking-tag text-ink-500 px-2 py-0.5 border border-ink-200 rounded-sm">
+                    {roleLabel}
+                  </span>
+                )}
                 {hasInitials && (
                   <span
                     className="h-7 w-7 rounded-full bg-ink-900 text-cream text-2xs font-mono uppercase flex items-center justify-center"
@@ -566,6 +606,28 @@ export default function Header() {
               <XMarkIcon className="h-5 w-5" />
             </button>
           </div>
+        )}
+
+        {otherWorkspaces.length > 0 && (
+          <NavGroup label="Switch to">
+            {otherWorkspaces.map((workspace) => (
+              <button
+                key={workspace.id}
+                type="button"
+                disabled={isSwitching}
+                onClick={() => {
+                  setMobileOpen(false);
+                  switchTo(workspace.id);
+                }}
+                className="flex items-center justify-between px-3 py-3 -mx-1 rounded-md text-left text-base text-ink-900 hover:bg-cream-200 transition-colors min-h-touch disabled:opacity-50"
+              >
+                <span>{workspace.label}</span>
+                <span className="text-ink-400" aria-hidden="true">
+                  →
+                </span>
+              </button>
+            ))}
+          </NavGroup>
         )}
 
         {/* Sections */}

@@ -25,6 +25,15 @@ if (typeof globalThis.localStorage === "undefined") {
   });
 }
 
+// jsdom has no ResizeObserver, which Headless UI menus use to track their button.
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 afterEach(() => {
   cleanup();
   sessionStorage.clear();

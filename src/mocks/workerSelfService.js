@@ -112,7 +112,7 @@ function assertInvite() {
   }
 }
 
-const isMockSession = () => sessionStorage.getItem("accessToken") === MOCK_TOKEN;
+export const isMockSession = () => sessionStorage.getItem("accessToken") === MOCK_TOKEN;
 
 export const workerSelfServiceRoutes = [
   {

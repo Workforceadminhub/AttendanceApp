@@ -1,9 +1,9 @@
-# Worker Self-Service API Contract (slices 1 to 3)
+# Worker Self-Service API Contract (slices 1 to 4)
 
 For the WorkersHub backend. The frontend is already built against this contract with mocks, and can be tried at `dev.hiccgbagada.com` (button "Mock data", bottom right).
 
-- Source of truth: the zod schemas in `src/services/workerSelf.js` and `src/services/workerAccounts.js`. Every response is parsed against them, so any drift fails loudly in the browser console as `[contract] ...`.
-- Reference behaviour: `src/mocks/workerSelfService.js` and `src/mocks/workerAccounts.js`.
+- Source of truth: the zod schemas in `src/services/workerSelf.js`, `src/services/workerAccounts.js` and `src/services/workspaces.js`. Every response is parsed against them, so any drift fails loudly in the browser console as `[contract] ...`.
+- Reference behaviour: `src/mocks/workerSelfService.js`, `src/mocks/workerAccounts.js` and `src/mocks/workspaces.js`.
 - Decisions behind this: `docs/plans/2026-12-01-worker-self-service.md`.
 
 ## Conventions
@@ -76,6 +76,7 @@ The frontend switches on `code`, never on `message`. `message` is shown to the w
 | `LOCATION_ACCURACY_LOW` | 422 | Reading is less precise than the allowed limit. Body also carries `accuracyMeters` and `requiredAccuracyMeters` |
 | `OUTSIDE_GEOFENCE` | 422 | Reading is outside the circle. Body also carries `distanceMeters` (from the centre, rounded) |
 | `INVITE_NOT_ALLOWED` | 403 | The caller's role may not send invitations at all |
+| `WORKSPACE_NOT_FOUND` | 404 | The workspace is not one of the caller's |
 
 ## Endpoints
 
@@ -310,17 +311,68 @@ Rules:
 
 Errors: `INVITE_NOT_ALLOWED`.
 
+### 8. `GET /api/hub/session/workspaces`
+
+The roles the signed-in account can act in. Every linked account has a Worker workspace, plus up to two leadership roles.
+
+```json
+{
+  "success": true,
+  "data": {
+    "activeId": "ws_2",
+    "workspaces": [
+      { "id": "ws_1", "permissionLevel": "WORKER", "scope": "Media" },
+      { "id": "ws_2", "permissionLevel": "HOD", "scope": "Media" },
+      { "id": "ws_3", "permissionLevel": "TEAM_ADMIN", "scope": "Programs" }
+    ]
+  }
+}
+```
+
+- `permissionLevel`: `WORKER`, `HOD`, `ASSISTANT_HOD`, `SUB_TEAM_ADMIN`, `TEAM_ADMIN`, `WORKFORCE_ADMIN`, `CHURCH_ADMIN` or `SUPER_ADMIN`.
+- `scope`: the department or team the role covers, `null` for campus-wide roles. It is display text only ("HOD, Media").
+- `activeId`: the workspace the caller's token belongs to.
+- One to three workspaces. An account with one workspace gets a list of one, and the frontend shows no switcher.
+- `id` is opaque and stable for the account.
+
+### 9. `POST /api/hub/session/workspace`
+
+Switch workspace. Request: `{ "workspaceId": "ws_1" }`.
+
+Response: the same shape as a sign-in, for the chosen workspace.
+
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": "...",
+    "permissionLevel": "WORKER",
+    "user": { "workerId": "w_1", "firstname": "Adaeze", "lastname": "Okafor", "department": "Media" }
+  }
+}
+```
+
+Rules:
+
+1. **A token is scoped to one workspace**, exactly as a sign-in is today. Every existing endpoint keeps reading one role from the token, so nothing else changes.
+2. **`user` has the shape that role's sign-in returns today**: the worker shape of endpoint 2 for `WORKER`, the current admin shape (with `route`, `department`, `team`) for a leadership role.
+3. **The server remembers the last workspace used.** The next `POST /api/hub/auth/signin` returns that workspace's token, `permissionLevel` and `user`. A first sign-in on a linked account returns the highest leadership role.
+4. The old token should stop working once the switch succeeds. The frontend discards it and clears everything it cached.
+
+Errors: `WORKSPACE_NOT_FOUND`, `ACCOUNT_SUSPENDED` (switching to the Worker workspace of a suspended worker).
+
 ## Existing endpoints a worker token must be able to call
 
 - `GET /api/hub/attendance/options` - the reason list.
+- `GET /api/hub/rbac/me` and `GET /api/departments` - the app loads both for every signed-in user. For a worker, `rbac/me` should hide every navigation item. The mocks answer both for the mock worker only.
 - `POST /api/hub/auth/signin` - must return `permissionLevel: "WORKER"` for a worker-only account, with the same `user` shape as endpoint 2. The frontend then routes to `/me`.
 
 ## Going live per endpoint
 
 1. Ship the endpoint on the dev stage.
-2. Frontend deletes its route from `src/mocks/workerSelfService.js`.
+2. Frontend deletes its route from the matching file in `src/mocks/`.
 3. Verify on `dev.hiccgbagada.com`.
 
 ## Coming in later slices
 
-- Slice 4: multiple roles per account in the sign-in response.
+- Slice 5: profile, attendance settings, source and corrections, role assignment, sermons, announcements.

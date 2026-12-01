@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { SCENARIO_OPTIONS, getScenario, resetMocks, setScenario } from "../../mocks/scenarios";
 import { MOCK_TOKEN, MOCK_USER } from "../../mocks/workerSelfService";
+import { stashLeadershipSession } from "../../mocks/workspaces";
 import { persistSession } from "../../utils/authSession";
 
 /**
@@ -59,6 +60,7 @@ export default function MockScenarioPicker() {
               type="button"
               className="qc-btn-secondary"
               onClick={() => {
+                stashLeadershipSession();
                 persistSession(MOCK_TOKEN, MOCK_USER, { permissionLevel: "WORKER" });
                 queryClient.clear();
                 go("/me");

@@ -73,6 +73,14 @@ export const SCENARIO_OPTIONS = {
       ["server_error", "Server error"],
     ],
   },
+  workspaces: {
+    label: "Workspaces",
+    options: [
+      ["linked", "Leadership and worker"],
+      ["single", "One workspace"],
+      ["switch_fails", "Switch fails"],
+    ],
+  },
   history: {
     label: "History",
     options: [
@@ -129,4 +137,5 @@ export function resetMocks() {
   sessionStorage.removeItem(SCENARIO_KEY);
   sessionStorage.removeItem(RECORD_KEY);
   sessionStorage.removeItem(ACCOUNTS_KEY);
+  sessionStorage.removeItem("mock:leadership");
 }

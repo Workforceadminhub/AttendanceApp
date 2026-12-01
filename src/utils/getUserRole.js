@@ -35,6 +35,7 @@ export function getUserRole(user = getUser()) {
       isTeamAdmin: false,
       isSubTeamAdmin: false,
       isHOD: false,
+      isWorker: false,
       isAdmin: false,
       user: null,
     };
@@ -161,6 +162,8 @@ export function getUserRole(user = getUser()) {
   }
 
   const isAdmin = isSuperAdmin || isChurchAdmin || isTeamAdmin || isSubTeamAdmin;
+  // A worker's own space. It manages nothing, so every flag above stays false.
+  const isWorker = permissionLevel === PERMISSION_LEVELS.WORKER && !isAdmin;
 
 
   // Determine a readable role name
@@ -169,6 +172,7 @@ export function getUserRole(user = getUser()) {
   else if (isChurchAdmin) role = "CHURCH_ADMIN";
   else if (isTeamAdmin) role = "TEAM_ADMIN";
   else if (isSubTeamAdmin) role = "SUB_TEAM_ADMIN";
+  else if (isWorker) role = "WORKER";
 
   return {
     role,
@@ -179,6 +183,7 @@ export function getUserRole(user = getUser()) {
     isTeamAdmin,
     isSubTeamAdmin,
     isHOD,
+    isWorker,
     isAdmin,
     user,
   };

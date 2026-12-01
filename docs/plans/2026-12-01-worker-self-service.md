@@ -63,8 +63,8 @@
 |---|-------|--------|
 | 1 | Contracts, mock layer, activation link, worker home, worker attendance with Absent and Online | PR #204 |
 | 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | PR #205 |
-| 3 | Directory account status column, Invite, Resend, bulk invite | Built |
-| 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | |
+| 3 | Directory account status column, Invite, Resend, bulk invite | PR #206 |
+| 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | Built |
 | 5 | Profile view and edit, geofence and session settings, source column, corrections, role assignment, sermons, announcements | |
 
 ## Slice 1 detail
@@ -80,7 +80,6 @@ Files:
 - `src/services/workerSelf.js` - zod schemas and API calls.
 - `src/mocks/` - mock routes, loaded only when `REACT_APP_USE_MOCKS` is `"true"`.
 - `src/pages/worker/` - the three screens.
-- `src/components/worker/WorkerShell.jsx` - worker layout. The admin Header is not used until slice 4.
 - `src/components/dev/MockScenarioPicker.jsx` - switches mock states. Never in a production build.
 
 Mock flag: `REACT_APP_USE_MOCKS`. Defaults to on for local dev and Vercel preview deploys (which includes `dev`), off in production. Set it to `false` to hit the real API. Only the worker self-service endpoints are mocked, everything else calls the real API.
@@ -124,8 +123,23 @@ Mocks: the "Directory accounts" and "On invite" rows in the Mock data panel. Sta
 
 Not in this slice: suspending or reactivating an account, changing a worker's email from the column.
 
+## Slice 4 detail
+
+Worker pages now sit in the main app shell, and one account can move between its roles.
+
+- Workspaces: `GET /session/workspaces` lists the roles, `POST /session/workspace` switches. A token stays scoped to one role and a switch returns a fresh sign-in, so the rest of the app is untouched. Service `src/services/workspaces.js`, hook `src/hooks/useWorkspaces.js`.
+- Header: a worker gets Home and Attendance. With more than one workspace the role chip becomes a "Switch to" menu. With one, or if the list fails to load, it stays a plain chip.
+- Switching replaces the session, clears every cached query and lands on the new role's home page. A failed switch leaves the session as it was and says so.
+- Route guard (`src/components/PrivateRoute.jsx`): a Worker session opens only `/me` and below, every other role opens everything else. A wrong address redirects to the session's home page.
+- Default workspace is the last one used. The server remembers it and sign-in returns it.
+- Mobile: the switch is a "Switch to" group in the menu sheet, full-width rows. Worker links are in the same sheet.
+
+Mocks: the "Workspaces" row in the Mock data panel (linked, single, switch fails). The leadership workspace is the real session that is signed in. Switching to Worker sets it aside and signs in the mock worker, switching back restores it.
+
+Not in this slice: assigning roles (slice 5). Hub pages under `/hub` are not behind the route guard, the hub permissions decide there.
+
 ## Swapping a mock for the real endpoint
 
 1. Backend ships the endpoint on the dev stage.
-2. Delete its entry from `src/mocks/workerSelfService.js`.
+2. Delete its entry from the matching file in `src/mocks/`.
 3. Verify on `dev.hiccgbagada.com`. The zod schema in the service file reports any drift from the contract.

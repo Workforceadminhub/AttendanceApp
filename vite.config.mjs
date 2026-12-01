@@ -102,6 +102,13 @@ export default defineConfig(({ mode }) => {
     REACT_APP_BASE_URL: env.REACT_APP_BASE_URL ?? env.VITE_BASE_URL ?? "",
     REACT_APP_DATE: env.REACT_APP_DATE ?? env.VITE_DATE ?? "",
     REACT_APP_FRONTEND_URL: env.REACT_APP_FRONTEND_URL ?? env.VITE_FRONTEND_URL ?? "",
+    // Mocks for endpoints the backend has not shipped (src/mocks). On for
+    // local dev and Vercel preview deploys (the dev branch), never production.
+    REACT_APP_USE_MOCKS:
+      env.REACT_APP_USE_MOCKS ??
+      String(
+        env.VERCEL_ENV === "preview" || (mode === "development" && env.VERCEL_ENV !== "production")
+      ),
   };
 
   return {

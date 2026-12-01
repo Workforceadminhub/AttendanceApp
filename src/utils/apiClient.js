@@ -21,6 +21,7 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/set-password",
+  "/activate",
   "/leadership-registration",
   "/awakening",
   "/wb26",
@@ -106,6 +107,14 @@ export async function apiRequest(
   config,
   requireAuth = true
 ) {
+  // Endpoints the backend has not shipped yet are answered by src/mocks.
+  // The flag is a build-time literal, so production builds drop this block.
+  if (process.env.REACT_APP_USE_MOCKS === "true") {
+    const { findMock } = await import("../mocks");
+    const mock = findMock(method, endpoint);
+    if (mock) return mock({ data, config });
+  }
+
   try {
     const headers = {};
 

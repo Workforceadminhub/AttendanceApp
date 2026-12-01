@@ -677,11 +677,16 @@ export function resolveAdminRoute({ role, department, team, route } = {}) {
  * @param {object} authUser
  * @returns {string}
  */
+export const WORKER_HOME_PATH = "/me";
+
 export function getPostLoginPath(authUser) {
   if (!authUser) return "/login";
 
   const pl = (authUser.permissionLevel || "").toUpperCase();
   const dept = (authUser.department || "").toLowerCase();
+
+  // A worker's department is where they serve, not something they manage.
+  if (pl === "WORKER") return WORKER_HOME_PATH;
 
   if (
     dept === "super admin" ||

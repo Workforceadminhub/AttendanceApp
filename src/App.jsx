@@ -68,6 +68,17 @@ const AuditSessionBootstrap = import.meta.env.DEV
   ? lazy(() => import("./pages/AuditSessionBootstrap"))
   : null;
 
+// Worker self-service
+const WorkerShell = lazy(() => import("./components/worker/WorkerShell"));
+const ActivateAccount = lazy(() => import("./pages/worker/ActivateAccount"));
+const WorkerHome = lazy(() => import("./pages/worker/WorkerHome"));
+const WorkerAttendance = lazy(() => import("./pages/worker/WorkerAttendance"));
+// Build-time flag: production builds drop the picker and the mocks it imports.
+const MockScenarioPicker =
+  process.env.REACT_APP_USE_MOCKS === "true"
+    ? lazy(() => import("./components/dev/MockScenarioPicker"))
+    : null;
+
 // Hub pages (RBAC, Trainings, Courses, Certificates)
 const TrainingList = lazy(() => import("./pages/hub/trainings/TrainingList"));
 const CreateTraining = lazy(() => import("./pages/hub/trainings/CreateTraining"));
@@ -144,6 +155,17 @@ const AppRoutes = () => {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/set-password" element={<SetPassword />} />
+            <Route path="/activate/:token" element={<ActivateAccount />} />
+            <Route
+              element={
+                <PrivateRoute>
+                  <WorkerShell />
+                </PrivateRoute>
+              }
+            >
+              <Route path="/me" element={<WorkerHome />} />
+              <Route path="/me/attendance" element={<WorkerAttendance />} />
+            </Route>
             <Route path="/new/worker" element={<NewWorker />} />
             <Route path="/leadership-registration" element={<LeadershipRegistration />} />
             <Route path="/awakening" element={<AwakeningRegistration />} />
@@ -739,6 +761,11 @@ const App = () => {
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <PageMeta />
         <AppRoutes />
+        {MockScenarioPicker && (
+          <Suspense fallback={null}>
+            <MockScenarioPicker />
+          </Suspense>
+        )}
       </BrowserRouter>
       <ToastContainer
         hideProgressBar

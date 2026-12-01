@@ -16,6 +16,9 @@ export const queryKeys = {
   attendanceHistory: key("attendanceHistory"),
   attendanceOptions: key("attendanceOptions"),
   auditLogs: key("auditLogs"),
+  myAttendanceSession: key("myAttendanceSession"),
+  myAttendance: key("myAttendance"),
+  activationInvite: key("activationInvite"),
   hub: {
     trainings: key("hub-trainings"),
     training: key("hub-training"),

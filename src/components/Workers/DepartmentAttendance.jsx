@@ -16,6 +16,7 @@ import {
  isAbsentStatus,
 } from "../../services/attendance";
 import { useAttendanceOptions } from "../../hooks/useAttendanceQueries";
+import { CorrectionDialog, RecordDetail, useAttendanceRecords } from "./useAttendanceRecords";
 import { applyPendingPicks } from "../../utils/attendanceSummary";
 import { FETCH_ALL_PAGE_LIMIT } from "../../utils/pagination";
 import { toast } from "react-toastify";
@@ -179,7 +180,7 @@ export default function DepartmentAttendance() {
  const dateForAttendance = getNextSunday();
  const [activeGroup, setActiveGroup] = useState("All");
  const team = getDepartmentByUser(location.pathname);
- const { isChurchAdmin, isSuperAdmin, isTeamAdmin, isSubTeamAdmin, assignedDepartments } = getUserRole();
+ const { isChurchAdmin, isSuperAdmin, isTeamAdmin, isSubTeamAdmin, isHOD, assignedDepartments } = getUserRole();
  const canViewUnfilledDepartments =
  isChurchAdmin || isSuperAdmin || isTeamAdmin || isSubTeamAdmin;
  const assignedDepartmentsKey = JSON.stringify(
@@ -537,6 +538,16 @@ export default function DepartmentAttendance() {
  const paginatedData = isAdminMember
  ? sortedData
  : sortedData.slice(pageStartIndex, pageStartIndex + PAGE_SIZE);
+
+ // How each record on this page was marked, and who may correct it: any
+ // leader while the Sunday is open, a Super Admin only once it has closed.
+ const recordDate = selectedDate ? format(selectedDate, "yyyy-MM-dd") : "";
+ const records = useAttendanceRecords({ date: recordDate, workers: paginatedData });
+ const [correcting, setCorrecting] = useState(null);
+ const canCorrect =
+ isHistoryMode || attendanceIsClosed
+ ? isSuperAdmin
+ : isSuperAdmin || isChurchAdmin || isTeamAdmin || isSubTeamAdmin || isHOD;
 
  useEffect(() => {
  if (currentPage > totalPages) {
@@ -1157,6 +1168,11 @@ export default function DepartmentAttendance() {
  <th className="px-3 py-3.5 text-left text-sm font-semibold text-ink-900">
  Status
  </th>
+ {records.available && (
+ <th className="px-3 py-3.5 text-left text-sm font-semibold text-ink-900">
+ Marked by
+ </th>
+ )}
  </tr>
  </thead>
  <tbody className="divide-y divide-ink-200">
@@ -1189,6 +1205,27 @@ export default function DepartmentAttendance() {
  reasonMissing={missingReasonIds.has(person.id)}
  />
  </td>
+ {records.available && (
+ <td className="px-3 py-4 text-sm text-ink-500">
+ {person.attendance ? (
+ <div className="flex items-start justify-between gap-3">
+ <RecordDetail record={records.byId.get(String(person.id))} status={person.attendance} />
+ {canCorrect && (
+ <button
+ type="button"
+ onClick={() => setCorrecting(person)}
+ aria-label={`Correct ${person.fullname}`}
+ className="qc-btn-ghost shrink-0"
+ >
+ Correct
+ </button>
+ )}
+ </div>
+ ) : (
+ "-"
+ )}
+ </td>
+ )}
  <td className="whitespace-nowrap px-3 py-4 text-sm text-ink-500">
  {activeDelete && !isHistoryMode && (
  <TrashIcon
@@ -1218,6 +1255,16 @@ export default function DepartmentAttendance() {
  setFormData={setDeleteData}
  />
 
+ {correcting && (
+ <CorrectionDialog
+ person={correcting}
+ date={recordDate}
+ statusOptions={statusOptions}
+ reasonOptions={reasonOptions}
+ onClose={() => setCorrecting(null)}
+ />
+ )}
+
  {/* Mobile Cards */}
  {!isDesktop && (
  <div className="sm:hidden">
@@ -1243,6 +1290,21 @@ export default function DepartmentAttendance() {
  <p>Department: {person.department}</p>
  )}
  </div>
+ {records.available && person.attendance && (
+ <div className="flex items-start justify-between gap-3 border-t border-ink-200 pt-3">
+ <RecordDetail record={records.byId.get(String(person.id))} status={person.attendance} />
+ {canCorrect && (
+ <button
+ type="button"
+ onClick={() => setCorrecting(person)}
+ aria-label={`Correct ${person.fullname}`}
+ className="qc-btn-secondary shrink-0"
+ >
+ Correct
+ </button>
+ )}
+ </div>
+ )}
  <div className="pt-2 flex space-x-3">
  <AttendanceDropdown
  person={person}

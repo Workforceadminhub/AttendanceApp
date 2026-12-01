@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import DepartmentWorkers from "./DepartmentWorkers";
+import { ConfirmProvider } from "../components/ui/ConfirmDialog";
 import { fetchWorkers } from "../services/workers";
 import { getUser } from "../utils/getUser";
 import { setDynamicDepartments } from "../utils/routeObject";
@@ -10,6 +11,11 @@ import { setDynamicDepartments } from "../utils/routeObject";
 vi.mock("../components/Layout", () => ({ default: ({ children }) => children }));
 vi.mock("../utils/getUser", () => ({ getUser: vi.fn() }));
 vi.mock("../services/workers", () => ({ fetchWorkers: vi.fn(), removeWorker: vi.fn() }));
+vi.mock("../services/workerAccounts", async (importOriginal) => ({
+  ...(await importOriginal()),
+  lookupWorkerAccounts: vi.fn().mockResolvedValue([]),
+  inviteWorkers: vi.fn(),
+}));
 
 const rows = [
   { id: 1, firstname: "Ada", lastname: "Sound", department: "Sound", team: "Programs" },
@@ -23,9 +29,11 @@ function openWorkers(route, state) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[{ pathname: route.startsWith("/") ? route.split("?")[0] : `/department/${route}/workers`, search: route.includes("?") ? "?" + route.split("?")[1] : "", state }]}>
-        <Routes>
-          <Route path="/department/:departmentRoute/workers" element={<DepartmentWorkers />} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/department/:departmentRoute/workers" element={<DepartmentWorkers />} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     </QueryClientProvider>
   );

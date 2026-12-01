@@ -19,6 +19,12 @@ vi.mock("../../services/workers", () => ({
   fetchAllSuperAdminWorkers: vi.fn(),
 }));
 
+vi.mock("../../services/workerAccounts", async (importOriginal) => ({
+  ...(await importOriginal()),
+  lookupWorkerAccounts: vi.fn().mockResolvedValue([]),
+  inviteWorkers: vi.fn(),
+}));
+
 vi.mock("../Header", () => ({ default: () => null }));
 vi.mock("../Layout", () => ({ default: ({ children }) => <div>{children}</div> }));
 

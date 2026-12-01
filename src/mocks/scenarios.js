@@ -4,6 +4,7 @@
  */
 const SCENARIO_KEY = "mock:scenario";
 const RECORD_KEY = "mock:record";
+const ACCOUNTS_KEY = "mock:accounts";
 
 export const SCENARIO_OPTIONS = {
   activation: {
@@ -54,6 +55,24 @@ export const SCENARIO_OPTIONS = {
       ["device", "Use this device"],
     ],
   },
+  accounts: {
+    label: "Directory accounts",
+    options: [
+      ["mixed", "A mix of states"],
+      ["none", "Nobody invited"],
+      ["error", "Status fails to load"],
+    ],
+  },
+  invite: {
+    label: "On invite",
+    options: [
+      ["ok", "Sends"],
+      ["some_skipped", "Some skipped"],
+      ["forbidden", "Not allowed"],
+      ["offline", "No connection"],
+      ["server_error", "Server error"],
+    ],
+  },
   history: {
     label: "History",
     options: [
@@ -94,7 +113,20 @@ export function setSubmittedRecord(record) {
   sessionStorage.setItem(RECORD_KEY, JSON.stringify(record));
 }
 
+/** Accounts changed by a mock invite, keyed by worker id. */
+export function getAccountOverrides() {
+  return read(ACCOUNTS_KEY) ?? {};
+}
+
+export function setAccountOverride(account) {
+  sessionStorage.setItem(
+    ACCOUNTS_KEY,
+    JSON.stringify({ ...getAccountOverrides(), [account.workerId]: account })
+  );
+}
+
 export function resetMocks() {
   sessionStorage.removeItem(SCENARIO_KEY);
   sessionStorage.removeItem(RECORD_KEY);
+  sessionStorage.removeItem(ACCOUNTS_KEY);
 }

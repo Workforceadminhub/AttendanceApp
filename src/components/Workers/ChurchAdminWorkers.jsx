@@ -27,6 +27,7 @@ import {
 import GenericModal from "../GenericModal";
 import LoadingState from "../LoadingState";
 import WorkerDirectoryTable, { WorkerDetailsGrid, formatWorkerPhone } from "./WorkerDirectoryTable";
+import { useWorkerAccounts } from "./useWorkerAccounts";
 import { workerFirstName, workerLastName } from "../../utils/workerSort";
 import { getUser } from "../../utils/getUser";
 import { getUserRole } from "../../utils/getUserRole";
@@ -159,6 +160,7 @@ function ChurchAdminDirectory() {
  placeholderData: (prev) => prev,
  });
  const data = listData?.data ?? [];
+ const accounts = useWorkerAccounts(data);
  const pagination = listData?.pagination ?? EMPTY_PAGINATION;
  const isLoading = isFirstLoad || isPlaceholderData || isDeleting;
 
@@ -305,6 +307,7 @@ function ChurchAdminDirectory() {
  { key: "department", header: "Department", render: (person) => person.department },
  { key: "team", header: "Team", render: (person) => person.team },
  { key: "role", header: "Role", render: (person) => rowLink(person, person.workerrole || person.role || "Worker", "text-ink-500 hover:text-ink-900 hover:underline") },
+ accounts.column,
  {
  key: "actions",
  header: "Actions",

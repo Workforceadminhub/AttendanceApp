@@ -23,7 +23,7 @@ export const MOCK_USER = {
 };
 
 /** Same shape apiRequest throws, so screens handle mocks and real errors alike. */
-function fail(status, code, message, extra = {}) {
+export function fail(status, code, message, extra = {}) {
   const error = new Error(message);
   error.status = status;
   error.responseData = { message, code, ...extra };

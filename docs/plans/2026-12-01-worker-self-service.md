@@ -54,6 +54,13 @@
 - Session open and close times.
 - Geofence radius and the GPS accuracy threshold.
 - Reminders to mark attendance (treated as out of scope).
+- Slice 5 assumptions to confirm:
+  - A worker edits only phone and address. Everything else stays with the admins.
+  - The three-month lock starts at the worker's own save. An admin edit does not start or clear it.
+  - Corrections: HOD and above while the session is open, Super Admin only after it closes. A note is always required.
+  - A worker holds at most two leadership roles.
+  - A manual open or close lasts for that Sunday only.
+  - Sermons and announcements: every signed-in user reads, only a Super Admin adds or deletes.
 
 ---
 
@@ -64,8 +71,8 @@
 | 1 | Contracts, mock layer, activation link, worker home, worker attendance with Absent and Online | PR #204 |
 | 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | PR #205 |
 | 3 | Directory account status column, Invite, Resend, bulk invite | PR #206 |
-| 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | Built |
-| 5 | Profile view and edit, geofence and session settings, source column, corrections, role assignment, sermons, announcements | |
+| 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | PR #207 |
+| 5 | Profile view and edit, geofence and session settings, source column, corrections, role assignment, sermons, announcements |Built |
 
 ## Slice 1 detail
 
@@ -137,6 +144,41 @@ Worker pages now sit in the main app shell, and one account can move between its
 Mocks: the "Workspaces" row in the Mock data panel (linked, single, switch fails). The leadership workspace is the real session that is signed in. Switching to Worker sets it aside and signs in the mock worker, switching back restores it.
 
 Not in this slice: assigning roles (slice 5). Hub pages under `/hub` are not behind the route guard, the hub permissions decide there.
+
+## Slice 5 detail
+
+Everything left: the worker's profile and content, and the Super Admin controls behind attendance.
+
+Worker:
+
+- Profile (`/me/profile`, `src/pages/worker/WorkerProfile.jsx`): the worker's record, with "Edit phone and address". Saving asks for confirmation and states the date of the next allowed edit. While locked, the button is replaced by that date. Below it, the names in the worker's own department.
+- Sermons (`/me/sermons`, `src/pages/worker/WorkerSermons.jsx`): a list, each with a Watch link to YouTube in a new tab.
+- Announcements (`src/components/worker/Announcements.jsx`): on the worker's home page under the This Sunday card. Nothing renders when there are none.
+
+Super Admin (Settings menu):
+
+- Attendance Settings (`/settings/attendance`, `src/pages/AttendanceSettings.jsx`): this Sunday's session with Open now, Close now and Back to schedule, the Sunday hours, and the church location with radius and accuracy limit. "Use my location" fills the coordinates from the device.
+- Sermons and Announcements (`/settings/content`, `src/pages/ContentSettings.jsx`): add and delete both, on one page.
+- Leadership roles (`src/components/Workers/WorkerRolesCard.jsx`): a card on the worker's page. Up to two roles, each with the department or team it covers.
+- Any other role that opens a settings address is sent to its home page (`src/hooks/useSuperAdminOnly.js`).
+
+Attendance page (`src/components/Workers/DepartmentAttendance.jsx`, `useAttendanceRecords.jsx`):
+
+- "Marked by" column: self or leader, the time, the distance from church for a self-marked Present, a "Review" tag for a flagged record, and the latest correction.
+- "Correct" opens a dialog: status, reason when Absent, and a required note. HOD and above while the session is open, Super Admin only on a past date or after close.
+- The column comes from one extra request (`POST /attendance/records/lookup`). If it fails, the column is left out and the page works as before.
+
+Mobile:
+
+- Tables: the Marked by detail and the Correct button move into each worker's card. No horizontal scroll.
+- Modals: the correction and profile dialogs use the existing modal, full width on a phone, buttons stacked.
+- Forms: one column, numeric keyboards for coordinates, radius and phone, labels above fields.
+- Dense data: profile details stack label over value. Sermons and announcements are single-column lists.
+- Touch targets: every button and the Watch link meet the 44px minimum.
+- Primary actions: one per card, full width on a phone.
+- Navigation: Sermons and Profile join Home and Attendance in the menu sheet.
+
+Mocks (Mock data panel): "Profile" (can edit, locked, save fails), "Sermons and announcements" (some, nothing, fails to load), "Marked by" (a mix, fails to load), "On correction" (saves, session closed, not allowed), "On role change" (saves, no account, not allowed) and "On settings save" (saves, server error). Settings and a manual open or close persist for the browser session and feed the worker's session and the geofence check, so the whole loop can be tried. Record details are generated per worker, and a correction is remembered. The status dropdown on the attendance page still comes from the real list, so in mocks only the Marked by cell shows a correction, and its "from" status is a guess.
 
 ## Swapping a mock for the real endpoint
 

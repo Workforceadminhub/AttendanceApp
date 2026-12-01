@@ -1,3 +1,4 @@
+import { workerAccountRoutes } from "./workerAccounts";
 import { workerSelfServiceRoutes } from "./workerSelfService";
 
 /**
@@ -5,7 +6,7 @@ import { workerSelfServiceRoutes } from "./workerSelfService";
  * this file only when REACT_APP_USE_MOCKS is "true", so it never reaches a
  * production bundle. Anything without a route here goes to the real API.
  */
-const routes = [...workerSelfServiceRoutes];
+const routes = [...workerSelfServiceRoutes, ...workerAccountRoutes];
 
 const LATENCY_MS = 350;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

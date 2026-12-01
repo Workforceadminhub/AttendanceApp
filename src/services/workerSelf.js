@@ -33,7 +33,7 @@ export const isNetworkError = (error) => Boolean(error) && !error.status;
 
 // ── Shared shapes ──────────────────────────────────────────────────
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
-const isoDateTime = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Expected ISO date-time");
+export const isoDateTime = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Expected ISO date-time");
 
 export const attendanceStatusSchema = z.enum(["Present", "Absent", "Online"]);
 export const attendanceSourceSchema = z.enum(["self", "hod", "admin"]);
@@ -135,7 +135,7 @@ export const markAttendanceRequestSchema = z.discriminatedUnion("status", [
 ]);
 
 // ── Helpers ────────────────────────────────────────────────────────
-function parse(schema, response, label) {
+export function parse(schema, response, label) {
   const payload =
     response?.data && typeof response.data === "object" && !Array.isArray(response.data)
       ? response.data

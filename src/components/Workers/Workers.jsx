@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAdminWorkers, fetchAdminWorkersPage, fetchWorkers, listSuperAdminWorkers, fetchAllSuperAdminWorkers } from "../../services/workers";
 import WorkerDirectoryTable, { WorkerDetailsGrid, formatWorkerPhone } from "./WorkerDirectoryTable";
+import { useWorkerAccounts } from "./useWorkerAccounts";
 import { paginateRows, sortWorkers, splitName, workerFirstName, workerLastName } from "../../utils/workerSort";
 import { toast } from "react-toastify";
 import { getNextSunday } from "../../utils/getDate";
@@ -202,6 +203,9 @@ export default function Workers() {
  }, [rawData, role, filters.status, sortConfig]);
  const pagination = listData?.pagination ?? EMPTY_PAGINATION;
  const isLoading = isFirstLoad || isPlaceholderData || isDeleting;
+ const accounts = useWorkerAccounts(data, { canInvite: () => isSuperAdmin || isAdminMember });
+ const selectedRows = data.filter((worker) => selectedWorkers.has(worker.id));
+ const invitableCount = accounts.invitableCount(selectedRows);
 
  useEffect(() => {
  if (!listError) return;
@@ -711,6 +715,7 @@ export default function Workers() {
  </span>
  ),
  },
+ accounts.column,
  {
  key: "actions",
  header: "Actions",
@@ -832,6 +837,16 @@ export default function Workers() {
  </button>
  </div>
  <div className="flex flex-wrap gap-2">
+ {invitableCount > 0 && (
+ <button
+ type="button"
+ onClick={() => accounts.inviteMany(selectedRows)}
+ disabled={isLoading || accounts.isSending}
+ className="bg-ink-900 px-4 py-2 text-white rounded-lg text-sm font-medium hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed"
+ >
+ {accounts.isSending ? "Sending…" : `Send account invites (${invitableCount})`}
+ </button>
+ )}
  {isSuperAdmin && (
  <button
  onClick={bulkInviteWorkersToBall}

@@ -61,9 +61,9 @@
 
 | # | Scope | Status |
 |---|-------|--------|
-| 1 | Contracts, mock layer, activation link, worker home, worker attendance with Absent and Online | This PR |
-| 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | Next |
-| 3 | Directory account status column, Invite, Resend, bulk invite | |
+| 1 | Contracts, mock layer, activation link, worker home, worker attendance with Absent and Online | PR #204 |
+| 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | Built |
+| 3 | Directory account status column, Invite, Resend, bulk invite | Next |
 | 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | |
 | 5 | Profile view and edit, geofence and session settings, source column, corrections, role assignment, sermons, announcements | |
 
@@ -93,6 +93,20 @@ Mobile decisions:
 - Log: stacked rows, no table.
 - Primary action: full-width button directly under the form, no sticky bar needed for a two-field form.
 - Navigation: two tabs under the header (Home, Attendance).
+
+## Slice 2 detail
+
+Present is the first option on `/me/attendance`. On submit the device takes one fresh high-accuracy reading (`src/utils/geolocation.js`), sends it with the request, and the server decides. Coordinates are never kept on the device or the server.
+
+States handled, each with a retry:
+
+- Device: permission blocked, location off or unavailable, timed out, browser has no geolocation.
+- Server: outside the circle (shows the distance), reading not precise enough.
+- After any of these the worker can still mark Online or Absent.
+
+Mocks: the "Location" row in the Mock data panel picks the state. "Use this device" asks the real browser for location and measures against a placeholder centre in `src/mocks/location.js`.
+
+Not in this slice: admin view of the result and the fake-location review flag (slice 5), geofence settings screen (slice 5).
 
 ## Swapping a mock for the real endpoint
 

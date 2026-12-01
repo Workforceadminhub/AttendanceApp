@@ -12,7 +12,12 @@ import {
   fetchMyAttendance,
   markMyAttendance,
 } from "../../services/workerSelf";
+import { getCurrentLocation } from "../../utils/geolocation";
 
+vi.mock("../../utils/geolocation", async (importOriginal) => ({
+  ...(await importOriginal()),
+  getCurrentLocation: vi.fn(),
+}));
 vi.mock("../../services/workerSelf", async (importOriginal) => ({
   ...(await importOriginal()),
   fetchActivationInvite: vi.fn(),
@@ -69,7 +74,7 @@ const onlineRecord = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   sessionStorage.clear();
   fetchMyAttendance.mockResolvedValue({
     year: 2026,
@@ -144,6 +149,74 @@ describe("WorkerAttendance", () => {
     });
     expect(await screen.findByText("Attendance submitted.")).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Absent" })).not.toBeInTheDocument();
+  });
+
+  it("checks location, then submits Present with the reading", async () => {
+    fetchCurrentSession.mockResolvedValue(openSession);
+    const reading = { latitude: 6.5531, longitude: 3.3884, accuracyMeters: 12, capturedAt: "2026-12-06T08:00:00Z" };
+    getCurrentLocation.mockResolvedValue(reading);
+    markMyAttendance.mockResolvedValue({ ...onlineRecord, status: "Present" });
+    const user = userEvent.setup();
+    renderAt("/me/attendance", "/me/attendance", <WorkerAttendance />);
+
+    await user.click(await screen.findByRole("radio", { name: "Present" }));
+    await user.click(screen.getByRole("button", { name: "Submit attendance" }));
+
+    expect(await screen.findByText("Attendance submitted.")).toBeInTheDocument();
+    expect(markMyAttendance.mock.calls[0][0]).toMatchObject({ status: "Present", location: reading });
+  });
+
+  it.each([
+    ["PERMISSION_DENIED", /Location access is blocked/],
+    ["POSITION_UNAVAILABLE", /could not get your location/],
+    ["TIMEOUT", /took too long/],
+    ["UNSUPPORTED", /cannot share your location/],
+  ])("does not submit Present when the device reports %s", async (locationCode, message) => {
+    fetchCurrentSession.mockResolvedValue(openSession);
+    getCurrentLocation.mockRejectedValue(Object.assign(new Error("x"), { locationCode }));
+    const user = userEvent.setup();
+    renderAt("/me/attendance", "/me/attendance", <WorkerAttendance />);
+
+    await user.click(await screen.findByRole("radio", { name: "Present" }));
+    await user.click(screen.getByRole("button", { name: "Submit attendance" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(markMyAttendance).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  it("says how far away the worker is, then lets them mark Online instead", async () => {
+    fetchCurrentSession.mockResolvedValue(openSession);
+    getCurrentLocation.mockResolvedValue({ latitude: 6.56, longitude: 3.39, accuracyMeters: 10, capturedAt: "2026-12-06T08:00:00Z" });
+    const outside = apiError(422, "OUTSIDE_GEOFENCE");
+    outside.responseData.distanceMeters = 1220;
+    markMyAttendance.mockRejectedValueOnce(outside).mockResolvedValueOnce(onlineRecord);
+    const user = userEvent.setup();
+    renderAt("/me/attendance", "/me/attendance", <WorkerAttendance />);
+
+    await user.click(await screen.findByRole("radio", { name: "Present" }));
+    await user.click(screen.getByRole("button", { name: "Submit attendance" }));
+    expect(await screen.findByText(/You are about 1\.2 km from church/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Online" }));
+    expect(screen.queryByText(/from church/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Submit attendance" }));
+
+    expect(await screen.findByText("Attendance submitted.")).toBeInTheDocument();
+    expect(markMyAttendance.mock.calls[1][0]).not.toHaveProperty("location");
+  });
+
+  it("asks for a better signal on a weak GPS reading", async () => {
+    fetchCurrentSession.mockResolvedValue(openSession);
+    getCurrentLocation.mockResolvedValue({ latitude: 6.5531, longitude: 3.3884, accuracyMeters: 180, capturedAt: "2026-12-06T08:00:00Z" });
+    markMyAttendance.mockRejectedValue(apiError(422, "LOCATION_ACCURACY_LOW"));
+    const user = userEvent.setup();
+    renderAt("/me/attendance", "/me/attendance", <WorkerAttendance />);
+
+    await user.click(await screen.findByRole("radio", { name: "Present" }));
+    await user.click(screen.getByRole("button", { name: "Submit attendance" }));
+
+    expect(await screen.findByText(/not precise enough yet/)).toBeInTheDocument();
   });
 
   it("submits Online with no reason and locks the record", async () => {

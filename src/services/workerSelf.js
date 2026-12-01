@@ -20,6 +20,9 @@ export const WORKER_ERROR = {
   SESSION_NOT_OPEN: "SESSION_NOT_OPEN", // 409
   SESSION_CLOSED: "SESSION_CLOSED", // 409
   REASON_REQUIRED: "REASON_REQUIRED", // 422
+  LOCATION_REQUIRED: "LOCATION_REQUIRED", // 422
+  LOCATION_ACCURACY_LOW: "LOCATION_ACCURACY_LOW", // 422, body also carries { accuracyMeters, requiredAccuracyMeters }
+  OUTSIDE_GEOFENCE: "OUTSIDE_GEOFENCE", // 422, body also carries { distanceMeters }
 };
 
 /** The backend error code on an error thrown by apiRequest, if any. */
@@ -102,11 +105,22 @@ const password = z.string().min(8, "Password must be at least 8 characters");
 
 export const activateRequestSchema = z.object({ password });
 
-/**
- * Present is added in slice 2 with a location payload. Until then a worker
- * can only self-mark Absent (reason required) or Online (no reason).
- */
+/** One device reading. The backend checks it against the geofence and keeps only the result. */
+export const locationReadingSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyMeters: z.number().nonnegative(),
+  capturedAt: isoDateTime,
+});
+
+/** Present needs a location reading, Absent a reason, Online neither. */
 export const markAttendanceRequestSchema = z.discriminatedUnion("status", [
+  z.object({
+    sessionId: z.string().min(1),
+    status: z.literal("Present"),
+    location: locationReadingSchema,
+    clientRequestId: z.string().min(1),
+  }),
   z.object({
     sessionId: z.string().min(1),
     status: z.literal("Absent"),

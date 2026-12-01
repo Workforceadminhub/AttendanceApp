@@ -1,4 +1,4 @@
-# Worker Self-Service API Contract (slice 1)
+# Worker Self-Service API Contract (slices 1 and 2)
 
 For the WorkersHub backend. The frontend is already built against this contract with mocks, and can be tried at `dev.hiccgbagada.com` (button "Mock data", bottom right).
 
@@ -59,6 +59,9 @@ The frontend switches on `code`, never on `message`. `message` is shown to the w
 | `SESSION_NOT_OPEN` | 409 | Session has not opened, or there is no session |
 | `SESSION_CLOSED` | 409 | Session has closed |
 | `REASON_REQUIRED` | 422 | `Absent` sent without a reason, or with a reason not in the list |
+| `LOCATION_REQUIRED` | 422 | `Present` sent without a valid `location` |
+| `LOCATION_ACCURACY_LOW` | 422 | Reading is less precise than the allowed limit. Body also carries `accuracyMeters` and `requiredAccuracyMeters` |
+| `OUTSIDE_GEOFENCE` | 422 | Reading is outside the circle. Body also carries `distanceMeters` (from the centre, rounded) |
 
 ## Endpoints
 
@@ -164,11 +167,24 @@ Request:
 
 // Online
 { "sessionId": "ses_2026-12-06", "status": "Online", "clientRequestId": "01JE..." }
+
+// Present
+{
+  "sessionId": "ses_2026-12-06",
+  "status": "Present",
+  "location": {
+    "latitude": 6.5531,
+    "longitude": 3.3884,
+    "accuracyMeters": 12,                     // the device's own 68% confidence radius
+    "capturedAt": "2026-12-06T08:01:22.000Z"  // when the device took the reading
+  },
+  "clientRequestId": "01JE..."
+}
 ```
 
 - `reason` must be one of the reasons from the existing `GET /api/hub/attendance/options`. No free text.
 - `Online` carries no reason.
-- `Present` is not accepted yet. It arrives in slice 2 with a location result.
+- `Present` requires `location`. See "Present and the geofence" below.
 - The worker is taken from the token, never from the body.
 
 Response `data`:
@@ -189,7 +205,35 @@ Rules:
 3. **Locked after submit.** Workers cannot change a record. Corrections are HOD and above, through the existing admin flows.
 4. **Open sessions only.** Check `state` on the server at write time: `SESSION_NOT_OPEN` or `SESSION_CLOSED`. Marking after close is Super Admin only and is not this endpoint.
 
-Errors: `ACCOUNT_SUSPENDED`, `ALREADY_MARKED`, `SESSION_NOT_OPEN`, `SESSION_CLOSED`, `REASON_REQUIRED`.
+Errors: `ACCOUNT_SUSPENDED`, `ALREADY_MARKED`, `SESSION_NOT_OPEN`, `SESSION_CLOSED`, `REASON_REQUIRED`, `LOCATION_REQUIRED`, `LOCATION_ACCURACY_LOW`, `OUTSIDE_GEOFENCE`.
+
+#### Present and the geofence
+
+The server decides. The frontend sends one fresh reading and shows whatever the server answers. It never computes pass or fail itself, so the centre, radius and accuracy limit live only in backend settings.
+
+Check in this order, after the session and duplicate checks:
+
+1. No `location`, or values out of range: `LOCATION_REQUIRED`.
+2. `accuracyMeters` greater than the limit: `LOCATION_ACCURACY_LOW`. There is no fallback, the worker retries.
+3. Distance from the centre greater than the radius: `OUTSIDE_GEOFENCE` with `distanceMeters`. The worker sees "You are about 1.2 km from church".
+4. Otherwise save the record.
+
+```json
+{ "message": "You are not at church.", "code": "OUTSIDE_GEOFENCE", "distanceMeters": 1220 }
+```
+
+Rules:
+
+- **Do not store coordinates.** Use `latitude` and `longitude` to compute the distance, then keep only pass or fail and the distance on the record. Keep them out of logs too.
+- **One circle, Gbagada only.** Centre, radius and accuracy limit are settings (the screen for them is slice 5). Radius and limit values are still open with the PM.
+- **Suspected fake location is flagged, not blocked.** For example a stale `capturedAt`, an `accuracyMeters` of exactly 0, or an impossible jump from the last reading. Save the record and set a review flag for admins. The worker is not told.
+- **A rejected attempt saves nothing.** The worker may then retry, or mark Online or Absent instead, with a new `clientRequestId`.
+- **Only self-marking is checked.** An HOD marking other workers Present through the existing admin flow has no location check. An HOD marking themselves here is checked like anyone else.
+- A failed geofence or accuracy check is not a success, so the same `clientRequestId` may be sent again on retry and must be evaluated afresh.
+
+The record returned to the worker is unchanged (no location fields). Admin views get the result and the review flag in slice 5.
+
+The page needs the `Permissions-Policy: geolocation=(self)` header, which the frontend already sends.
 
 ## Existing endpoints a worker token must be able to call
 
@@ -204,6 +248,5 @@ Errors: `ACCOUNT_SUSPENDED`, `ALREADY_MARKED`, `SESSION_NOT_OPEN`, `SESSION_CLOS
 
 ## Coming in later slices
 
-- Slice 2: `Present` with `location: { passed, distanceMeters }` (no coordinates stored), geofence config.
 - Slice 3: invite, resend and bulk invite, account status on the directory.
 - Slice 4: multiple roles per account in the sign-in response.

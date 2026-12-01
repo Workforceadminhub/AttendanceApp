@@ -19,6 +19,7 @@ export const queryKeys = {
   myAttendanceSession: key("myAttendanceSession"),
   myAttendance: key("myAttendance"),
   activationInvite: key("activationInvite"),
+  workspaces: key("workspaces"),
   hub: {
     trainings: key("hub-trainings"),
     training: key("hub-training"),

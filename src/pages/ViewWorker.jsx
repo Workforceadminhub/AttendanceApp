@@ -27,6 +27,8 @@ export default function ViewWorker() {
  const { workerId } = useParams();
  const location = useLocation();
  const [worker, setWorker] = useState(null);
+ const [fetchError, setFetchError] = useState(null);
+ const [retryKey, setRetryKey] = useState(0);
  const [isLoading, setIsLoading] = useState(true);
  const [isSaving, setIsSaving] = useState(false);
  const [editedWorker, setEditedWorker] = useState({});
@@ -148,6 +150,7 @@ export default function ViewWorker() {
  const fetchWorkerDetails = async () => {
  setIsLoading(true);
  setWorker(null);
+ setFetchError(null);
  try {
  const responseData = await apiRequest(
  "GET",
@@ -179,7 +182,16 @@ export default function ViewWorker() {
     setWorker(workerData);
     setEditedWorker(workerData);
   } catch (error) {
-    if (!cancelled) toast.error("Failed to fetch worker details");
+    if (!cancelled) {
+      const status = error?.status ?? null;
+      const message = error?.message || "";
+      setFetchError({ status, message });
+      toast.error(
+        status === 403
+          ? message || "You don't have permission to view this worker."
+          : message || "Failed to fetch worker details"
+      );
+    }
   } finally {
     if (!cancelled) setIsLoading(false);
   }
@@ -191,7 +203,7 @@ export default function ViewWorker() {
   return () => {
     cancelled = true;
   };
-}, [workerId, navigate, canEditWorkers]);
+}, [workerId, navigate, canEditWorkers, retryKey]);
 
 const getHODCancelPath = () => {
   const { isSuperAdmin, isChurchAdmin, user } = getUserRole();
@@ -374,24 +386,55 @@ const getHODCancelPath = () => {
   }
 
  if (!worker) {
+ const isForbidden = fetchError?.status === 403;
+ const isServerOrNetworkError = Boolean(fetchError && fetchError.status !== 404 && !isForbidden);
+ const eyebrow = isForbidden
+ ? "403"
+ : isServerOrNetworkError
+ ? fetchError.status
+ ? String(fetchError.status)
+ : "Error"
+ : "404";
+ const heading = isForbidden
+ ? "Access denied"
+ : isServerOrNetworkError
+ ? "Unable to load worker"
+ : "Worker not found";
+ const description = isForbidden
+ ? fetchError.message || "You don’t have permission to view or edit this worker."
+ : isServerOrNetworkError
+ ? fetchError.message || "Something went wrong while loading this worker's details. Please try again."
+ : "The worker you’re looking for doesn’t exist or has been removed.";
+
  return (
  <div className="min-h-screen bg-cream">
  <Layout>
  <div className="max-w-md mx-auto qc-card p-8 text-center mt-12">
- <div className="qc-eyebrow text-ink-500">404</div>
+ <div className="qc-eyebrow text-ink-500">{eyebrow}</div>
  <h1 className="mt-2 text-xl font-medium text-ink-900">
- Worker not found
+ {heading}
  </h1>
  <p className="mt-1 text-sm text-ink-500">
- The worker you&rsquo;re looking for doesn&rsquo;t exist or has been removed.
+ {description}
  </p>
+ <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+ {isServerOrNetworkError && (
+ <button
+ type="button"
+ onClick={() => setRetryKey((prev) => prev + 1)}
+ className="qc-btn-primary"
+ >
+ Try again
+ </button>
+ )}
  <button
  type="button"
  onClick={handleCancel}
- className="qc-btn-primary mt-6"
+ className={isServerOrNetworkError ? "qc-btn-secondary" : "qc-btn-primary"}
  >
  ← Back to workers
  </button>
+ </div>
  </div>
  </Layout>
  </div>

@@ -62,8 +62,8 @@
 | # | Scope | Status |
 |---|-------|--------|
 | 1 | Contracts, mock layer, activation link, worker home, worker attendance with Absent and Online | PR #204 |
-| 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | Built |
-| 3 | Directory account status column, Invite, Resend, bulk invite | Next |
+| 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | PR #205 |
+| 3 | Directory account status column, Invite, Resend, bulk invite | Built |
 | 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | |
 | 5 | Profile view and edit, geofence and session settings, source column, corrections, role assignment, sermons, announcements | |
 
@@ -107,6 +107,22 @@ States handled, each with a retry:
 Mocks: the "Location" row in the Mock data panel picks the state. "Use this device" asks the real browser for location and measures against a placeholder centre in `src/mocks/location.js`.
 
 Not in this slice: admin view of the result and the fake-location review flag (slice 5), geofence settings screen (slice 5).
+
+## Slice 3 detail
+
+An "Account" column on the three worker directories (`/workers/super-admin`, `/church-admin/workers`, `/department/:departmentRoute/workers`), from one shared hook, `src/components/Workers/useWorkerAccounts.jsx`.
+
+- Status: Not invited, Invited, Invite expired, Active, Suspended. A worker without an email shows "No email" and cannot be invited.
+- Invite (never invited) and Resend (invited or expired) sit next to the status. Active and suspended accounts have no action.
+- Bulk: select rows, then "Send account invites (n)". Only workers who can be invited are counted, a confirmation says how many are left out, and the result says how many were sent and skipped. The church admin directory has no row selection, so it has per-row invites only.
+- Status comes from a separate lookup for the visible rows, so the existing worker list endpoints do not change. If it fails the column shows a hyphen and the rest of the directory still works.
+- Mobile: the directories are already horizontally scrolling tables. The column is added to them as is.
+
+Assumption to confirm with the PM: HOD and above may invite, within their own scope. Sub-team admins see the status only. The server enforces it.
+
+Mocks: the "Directory accounts" and "On invite" rows in the Mock data panel. Status is derived from each real worker id, and a mock invite is remembered for the browser session.
+
+Not in this slice: suspending or reactivating an account, changing a worker's email from the column.
 
 ## Swapping a mock for the real endpoint
 

@@ -1,9 +1,9 @@
-# Worker Self-Service API Contract (slices 1 and 2)
+# Worker Self-Service API Contract (slices 1 to 3)
 
 For the WorkersHub backend. The frontend is already built against this contract with mocks, and can be tried at `dev.hiccgbagada.com` (button "Mock data", bottom right).
 
-- Source of truth: the zod schemas in `src/services/workerSelf.js`. Every response is parsed against them, so any drift fails loudly in the browser console as `[contract] ...`.
-- Reference behaviour: `src/mocks/workerSelfService.js`.
+- Source of truth: the zod schemas in `src/services/workerSelf.js` and `src/services/workerAccounts.js`. Every response is parsed against them, so any drift fails loudly in the browser console as `[contract] ...`.
+- Reference behaviour: `src/mocks/workerSelfService.js` and `src/mocks/workerAccounts.js`.
 - Decisions behind this: `docs/plans/2026-12-01-worker-self-service.md`.
 
 ## Conventions
@@ -45,6 +45,19 @@ The frontend switches on `code`, never on `message`. `message` is shown to the w
 }
 ```
 
+```jsonc
+// WorkerAccount
+{
+  "workerId": "1042",                         // the existing worker id, as a string
+  "status": "invited",                        // "not_invited" | "invited" | "expired" | "active" | "suspended"
+  "invitedAt": "2026-12-01T09:00:00Z",        // last invite sent, or null
+  "inviteExpiresAt": "2026-12-04T09:00:00Z",  // null unless invited or expired
+  "activatedAt": null                         // when the password was set, or null
+}
+```
+
+`status` is computed by the server: `expired` means the last invite is past `inviteExpiresAt` and the account was never activated. The frontend never compares dates itself.
+
 `state` must come from the server clock, including any admin override. The frontend never compares `opensAt` and `closesAt` with the device clock.
 
 ## Error codes
@@ -62,6 +75,7 @@ The frontend switches on `code`, never on `message`. `message` is shown to the w
 | `LOCATION_REQUIRED` | 422 | `Present` sent without a valid `location` |
 | `LOCATION_ACCURACY_LOW` | 422 | Reading is less precise than the allowed limit. Body also carries `accuracyMeters` and `requiredAccuracyMeters` |
 | `OUTSIDE_GEOFENCE` | 422 | Reading is outside the circle. Body also carries `distanceMeters` (from the centre, rounded) |
+| `INVITE_NOT_ALLOWED` | 403 | The caller's role may not send invitations at all |
 
 ## Endpoints
 
@@ -235,6 +249,67 @@ The record returned to the worker is unchanged (no location fields). Admin views
 
 The page needs the `Permissions-Policy: geolocation=(self)` header, which the frontend already sends.
 
+### 6. `POST /api/hub/worker-accounts/lookup`
+
+Account status for the workers on a directory page. The existing worker list endpoints are unchanged.
+
+Request (1 to 200 ids, the frontend sends larger lists in chunks):
+
+```json
+{ "workerIds": ["1042", "1043"] }
+```
+
+Response `data`:
+
+```json
+{ "accounts": [ { "...WorkerAccount" } ] }
+```
+
+- Return one account for every requested worker the caller may see. A worker who was never invited is `not_invited` with the three dates `null`.
+- Leave out workers outside the caller's scope or that do not exist. The frontend shows a hyphen for them.
+- POST is used only so the id list travels in the body. It changes nothing.
+
+### 7. `POST /api/hub/worker-accounts/invite`
+
+Sends account invitations. One endpoint covers Invite, Resend and bulk invite: the frontend sends one id or many.
+
+Request (1 to 200 ids):
+
+```json
+{ "workerIds": ["1042", "1043", "1044"] }
+```
+
+Response `data`, one result per requested id, in the same order:
+
+```jsonc
+{
+  "results": [
+    { "workerId": "1042", "outcome": "sent", "reason": null, "account": { "...WorkerAccount", "status": "invited" } },
+    { "workerId": "1043", "outcome": "skipped", "reason": "NO_EMAIL", "account": { "...WorkerAccount" } },
+    { "workerId": "1044", "outcome": "skipped", "reason": "NOT_FOUND", "account": null }
+  ]
+}
+```
+
+| `reason` | When |
+|----------|------|
+| `NO_EMAIL` | The worker has no email address. They cannot be invited until one is added |
+| `ALREADY_ACTIVE` | The account is already activated |
+| `SUSPENDED` | The account is suspended |
+| `NOT_ALLOWED` | The worker is outside the caller's scope. `account` is `null` |
+| `NOT_FOUND` | No such worker. `account` is `null` |
+
+Rules:
+
+1. **Partial success is a 200.** A skipped worker never fails the request. Only a caller who may not invite anyone gets `INVITE_NOT_ALLOWED`.
+2. **Resend is the same call.** Inviting an `invited` or `expired` worker issues a new token, resets `invitedAt` and `inviteExpiresAt`, and makes the old link answer `INVITE_INVALID`.
+3. **Who may invite: HOD and above, within their own scope.** This is the frontend's assumption (the expired-link screen tells workers to ask their Head of Department) and is still to be confirmed by the PM. The server enforces it, the frontend only hides the button.
+4. **The email carries the link** `https://<host>/activate/<token>`. Opening it is the email verification (endpoint 1).
+5. **Expiry.** The mocks use 72 hours. The real value is the backend's setting, the frontend reads only `status` and `inviteExpiresAt`.
+6. `account` is the state after the call, so the frontend can update the row without another lookup.
+
+Errors: `INVITE_NOT_ALLOWED`.
+
 ## Existing endpoints a worker token must be able to call
 
 - `GET /api/hub/attendance/options` - the reason list.
@@ -248,5 +323,4 @@ The page needs the `Permissions-Policy: geolocation=(self)` header, which the fr
 
 ## Coming in later slices
 
-- Slice 3: invite, resend and bulk invite, account status on the directory.
 - Slice 4: multiple roles per account in the sign-in response.

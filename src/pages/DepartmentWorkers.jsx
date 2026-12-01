@@ -14,6 +14,7 @@ import { getUser } from "../utils/getUser";
 import { expandPermissions } from "../utils/expandPermissions";
 import Modal from "../components/Modal";
 import WorkerDirectoryTable, { WorkerDetailsGrid } from "../components/Workers/WorkerDirectoryTable";
+import { useWorkerAccounts } from "../components/Workers/useWorkerAccounts";
 import { PencilIcon, EyeIcon, ChevronDownIcon, ChevronUpIcon, TrashIcon } from "@heroicons/react/24/outline";
 
 // Order by role from highest leadership to worker
@@ -185,6 +186,12 @@ export default function DepartmentWorkers() {
  (w) => isSameDepartment(w?.department, selectedDepartmentFilter)
  );
  }, [isSubTeamAdmin, isTeamAdmin, selectedDepartmentFilter, sortedWorkers]);
+
+ const accounts = useWorkerAccounts(workers, {
+ canInvite: (worker) => canRequestDeleteWorkers && canAccessWorkerDepartment(worker),
+ });
+ const selectedRows = workers.filter((w) => w.id != null && selectedWorkers.has(w.id));
+ const invitableCount = accounts.invitableCount(selectedRows);
 
  const selectableWorkers = workers.filter((w) => w.id != null && canAccessWorkerDepartment(w));
  const selectedVisibleCount = useMemo(() => {
@@ -445,6 +452,7 @@ export default function DepartmentWorkers() {
  { key: "phone", header: "Phone", render: (worker) => worker.phone || worker.phonenumber || "-" },
  { key: "department", header: "Department", render: (worker) => worker.department || decodedDepartment || "-" },
  { key: "role", header: "Role", render: (worker) => viewLink(worker, worker.workerrole || worker.workerRole || "-", "text-ink-500 hover:text-ink-900 hover:underline") },
+ accounts.column,
  {
  key: "actions",
  header: "Actions",
@@ -553,6 +561,17 @@ export default function DepartmentWorkers() {
  >
  {isExporting ? "Exporting..." : "Export to Excel"}
  </button>
+
+ {invitableCount > 0 && (
+ <button
+ type="button"
+ onClick={() => accounts.inviteMany(selectedRows)}
+ disabled={accounts.isSending}
+ className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-ink-900 rounded-md hover:bg-black disabled:opacity-50"
+ >
+ {accounts.isSending ? "Sending…" : `Send account invites (${invitableCount})`}
+ </button>
+ )}
 
  {canEditWorkers && (
  <>

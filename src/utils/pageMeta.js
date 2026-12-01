@@ -123,6 +123,8 @@ export const STATIC_ROUTE_META = {
     "Attendance",
     "Mark your Sunday attendance and review your attendance history."
   ),
+  "/me/profile": hubPage("Profile", "Your details and your department on the Harvesters Gbagada Workers Hub."),
+  "/me/sermons": hubPage("Sermons", "Recent sermons from Harvesters Gbagada."),
   "/new/worker": hubPage(
     "Worker Registration",
     "Register as a worker at Harvesters International Christian Centre, Gbagada Campus."
@@ -197,6 +199,14 @@ export const STATIC_ROUTE_META = {
   "/settings/meetings": hubPage(
     "Meeting Settings",
     "Configure and schedule Leaders and Workers Meetings at Harvesters Gbagada."
+  ),
+  "/settings/attendance": hubPage(
+    "Attendance Settings",
+    "Set the Sunday attendance hours and the church location at Harvesters Gbagada."
+  ),
+  "/settings/content": hubPage(
+    "Sermons and Announcements",
+    "Post sermons and announcements for workers at Harvesters Gbagada."
   ),
   "/settings/leaders-strength": hubPage(
     "Leaders Strength",

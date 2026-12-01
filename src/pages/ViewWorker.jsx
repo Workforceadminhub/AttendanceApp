@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
+import WorkerRolesCard from "../components/Workers/WorkerRolesCard";
 import Layout from "../components/Layout";
 import LoadingState from "../components/LoadingState";
 import { toast } from "react-toastify";
@@ -786,6 +787,14 @@ const getHODCancelPath = () => {
  </div>
  </div>
  
+ {isSuperAdmin && workerAccessVerified && (
+ <WorkerRolesCard
+ workerId={workerId}
+ departmentOptions={filterData.departments?.length ? filterData.departments : departmentOptions}
+ teamOptions={teamOptions}
+ />
+ )}
+
  {/* Training history is visible to department leaders on the worker record. */}
  <section className="pt-6 border-t border-ink-200" aria-labelledby="worker-training-history">
  <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">

@@ -72,6 +72,10 @@ const AuditSessionBootstrap = import.meta.env.DEV
 const ActivateAccount = lazy(() => import("./pages/worker/ActivateAccount"));
 const WorkerHome = lazy(() => import("./pages/worker/WorkerHome"));
 const WorkerAttendance = lazy(() => import("./pages/worker/WorkerAttendance"));
+const WorkerProfile = lazy(() => import("./pages/worker/WorkerProfile"));
+const WorkerSermons = lazy(() => import("./pages/worker/WorkerSermons"));
+const AttendanceSettings = lazy(() => import("./pages/AttendanceSettings"));
+const ContentSettings = lazy(() => import("./pages/ContentSettings"));
 // Build-time flag: production builds drop the picker and the mocks it imports.
 const MockScenarioPicker =
   process.env.REACT_APP_USE_MOCKS === "true"
@@ -175,6 +179,10 @@ const AppRoutes = () => {
             <Route element={<AppShell />}>
             <Route path="/me" element={<PrivateRoute><WorkerHome /></PrivateRoute>} />
             <Route path="/me/attendance" element={<PrivateRoute><WorkerAttendance /></PrivateRoute>} />
+            <Route path="/me/profile" element={<PrivateRoute><WorkerProfile /></PrivateRoute>} />
+            <Route path="/me/sermons" element={<PrivateRoute><WorkerSermons /></PrivateRoute>} />
+            <Route path="/settings/attendance" element={<PrivateRoute><AttendanceSettings /></PrivateRoute>} />
+            <Route path="/settings/content" element={<PrivateRoute><ContentSettings /></PrivateRoute>} />
             <Route
               path="/report"
               element={

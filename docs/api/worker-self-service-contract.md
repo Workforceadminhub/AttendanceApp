@@ -1,4 +1,4 @@
-# Worker Self-Service API Contract (slices 1 to 4)
+# Worker Self-Service API Contract (slices 1 to 5)
 
 For the WorkersHub backend. The frontend is already built against this contract with mocks, and can be tried at `dev.hiccgbagada.com` (button "Mock data", bottom right).
 
@@ -77,6 +77,17 @@ The frontend switches on `code`, never on `message`. `message` is shown to the w
 | `OUTSIDE_GEOFENCE` | 422 | Reading is outside the circle. Body also carries `distanceMeters` (from the centre, rounded) |
 | `INVITE_NOT_ALLOWED` | 403 | The caller's role may not send invitations at all |
 | `WORKSPACE_NOT_FOUND` | 404 | The workspace is not one of the caller's |
+| `PROFILE_LOCKED` | 409 | The profile was changed less than three months ago. Body also carries `lockedUntil` |
+| `CONTENT_NOT_ALLOWED` | 403 | Adding or deleting a sermon or announcement without being a Super Admin |
+| `CONTENT_NOT_FOUND` | 404 | No such sermon or announcement |
+| `SETTINGS_NOT_ALLOWED` | 403 | Attendance settings or session control without being a Super Admin |
+| `SESSION_NOT_FOUND` | 404 | There is no session to open or close |
+| `CORRECTION_NOT_ALLOWED` | 403 | The caller's role or scope may not correct this record |
+| `NOTE_REQUIRED` | 422 | A correction sent without a note |
+| `ROLES_NOT_ALLOWED` | 403 | Reading for change or changing roles without being a Super Admin |
+| `ROLE_LIMIT` | 422 | More than two leadership roles |
+| `ROLE_SCOPE_INVALID` | 422 | Unknown department or team, or a scope the role does not take |
+| `NO_ACCOUNT` | 409 | The worker has not activated an account, so cannot hold a role |
 
 ## Endpoints
 
@@ -361,6 +372,190 @@ Rules:
 
 Errors: `WORKSPACE_NOT_FOUND`, `ACCOUNT_SUSPENDED` (switching to the Worker workspace of a suspended worker).
 
+### 10. `GET /api/hub/me/profile` and `PATCH /api/hub/me/profile`
+
+The signed-in worker's own record.
+
+```json
+{
+  "success": true,
+  "data": {
+    "firstname": "Adaeze",
+    "lastname": "Okafor",
+    "email": "adaeze.okafor@example.com",
+    "department": "Media",
+    "team": "Technical",
+    "birthdate": "14 March",
+    "phonenumber": "0803 555 0142",
+    "address": "12 Adeola Close, Gbagada, Lagos",
+    "lockedUntil": null
+  }
+}
+```
+
+`PATCH` request: `{ "phonenumber": "0801 234 5678", "address": "1 New Street" }`. Response: the full profile.
+
+Rules:
+
+1. **A worker changes only `phonenumber` and `address`.** Name, email, department, team and birthday stay with the admins. This is the frontend's assumption, to confirm with the PM. The server ignores or rejects any other field.
+2. **Three-month lock.** A successful `PATCH` sets `lockedUntil` to three months later. Until then `PATCH` answers `PROFILE_LOCKED` with `lockedUntil` in the body. `lockedUntil` is `null` or in the past when the worker may edit. An edit by an admin does not start or clear the lock.
+3. `birthdate` is display text, in the format the worker record already uses.
+
+Errors: `PROFILE_LOCKED`, `ACCOUNT_SUSPENDED`.
+
+### 11. `GET /api/hub/me/department`
+
+The worker's own department, names only. No contact details, no attendance.
+
+```json
+{ "success": true, "data": { "department": "Media", "members": [{ "firstname": "Tunde", "lastname": "Bakare" }] } }
+```
+
+### 12. Sermons: `GET /api/hub/sermons`, `POST /api/hub/sermons`, `DELETE /api/hub/sermons/:id`
+
+Any signed-in user reads. Only a Super Admin adds or deletes.
+
+```json
+{
+  "success": true,
+  "data": {
+    "sermons": [
+      { "id": "ser_3", "title": "Built to last", "youtubeUrl": "https://www.youtube.com/watch?v=...", "preacher": "Pastor Bolaji Idowu", "date": "2026-11-29" }
+    ]
+  }
+}
+```
+
+- Newest `date` first. `preacher` may be `null`.
+- `POST` request: `{ title, youtubeUrl, preacher, date }`. `youtubeUrl` must be an `https` link on `youtube.com` or `youtu.be`. Response: `{ "sermon": { ... } }`.
+- `DELETE` answers `{ "success": true }`.
+
+Errors: `CONTENT_NOT_ALLOWED`, `CONTENT_NOT_FOUND`.
+
+### 13. Announcements: `GET /api/hub/announcements`, `POST /api/hub/announcements`, `DELETE /api/hub/announcements/:id`
+
+Same rules as sermons. They show on the worker's home page.
+
+```json
+{
+  "success": true,
+  "data": {
+    "announcements": [
+      { "id": "ann_2", "title": "Workers meeting this Saturday", "body": "All workers meet at 9:00 AM.", "publishedAt": "2026-11-30T09:00:00+01:00" }
+    ]
+  }
+}
+```
+
+- Newest `publishedAt` first. `body` is plain text, line breaks kept, up to 2000 characters.
+- `POST` request: `{ title, body }`. The server sets `publishedAt`. Response: `{ "announcement": { ... } }`.
+
+Errors: `CONTENT_NOT_ALLOWED`, `CONTENT_NOT_FOUND`.
+
+### 14. `GET /api/hub/attendance/settings` and `PUT /api/hub/attendance/settings` (Super Admin)
+
+The geofence and the Sunday hours that endpoints 3 and 5 use.
+
+```json
+{
+  "success": true,
+  "data": {
+    "geofence": { "latitude": 6.5531, "longitude": 3.3884, "radiusMeters": 150, "maxAccuracyMeters": 100 },
+    "schedule": { "opensAt": "07:00", "closesAt": "14:00" }
+  }
+}
+```
+
+- `radiusMeters`: whole number, 20 to 2000. `maxAccuracyMeters`: whole number, 10 to 500.
+- `schedule`: Sunday hours in Africa/Lagos, 24-hour `HH:mm`, `closesAt` after `opensAt`. A change applies from the next session that has not opened yet, and to the current one if it has no manual override.
+- `PUT` sends the whole object and gets it back.
+
+Errors: `SETTINGS_NOT_ALLOWED`.
+
+### 15. `GET /api/hub/attendance/session` and `POST /api/hub/attendance/session/override` (Super Admin)
+
+The current session and a manual open or close.
+
+```json
+{
+  "success": true,
+  "data": {
+    "session": { "id": "ses_2026-12-06", "date": "2026-12-06", "opensAt": "...", "closesAt": "...", "state": "closed" },
+    "override": "closed"
+  }
+}
+```
+
+- `session` is the shape of endpoint 3 without `myRecord`, or `null` when there is none.
+- `override`: `"open"`, `"closed"`, or `null` when the schedule decides.
+- `POST` request: `{ "state": "open" }`, `{ "state": "closed" }`, or `{ "state": null }` to go back to the schedule. Response: the same shape as the `GET`.
+- An override lasts for that session only. While it is in force, `session.state` everywhere (endpoint 3 included) is the overridden state.
+
+Errors: `SETTINGS_NOT_ALLOWED`, `SESSION_NOT_FOUND`.
+
+### 16. `POST /api/hub/attendance/records/lookup`
+
+How each record on an attendance page was made. Request: `{ "date": "2026-12-06", "workerIds": ["101", "102"] }` (up to 500 ids).
+
+```json
+{
+  "success": true,
+  "data": {
+    "records": [
+      {
+        "workerId": "101",
+        "source": "self",
+        "markedAt": "2026-12-06T09:12:00+01:00",
+        "location": { "result": "pass", "distanceMeters": 42 },
+        "flaggedForReview": false,
+        "correction": { "by": "Ada Admin", "at": "2026-12-06T11:00:00+01:00", "note": "Left before service", "from": "Present", "to": "Absent" }
+      }
+    ]
+  }
+}
+```
+
+- Workers with no record for that date, or outside the caller's scope, are left out.
+- `location` is set only for a self-marked Present: the result and the distance from the centre. Coordinates are never returned.
+- `flaggedForReview`: the server suspects a faked location. The rule is the backend's.
+- `correction`: the latest correction, or `null`.
+- The current status and reason stay in the existing attendance list, which does not change.
+
+### 17. `POST /api/hub/attendance/corrections`
+
+Change a record that already exists. Request:
+
+```json
+{ "workerId": "101", "date": "2026-12-06", "status": "Absent", "reason": "Travelled", "note": "Left before service" }
+```
+
+Response: `{ "record": { ... } }` in the shape of endpoint 16.
+
+Rules:
+
+1. `note` is required, up to 300 characters. `reason` is required for `Absent` and `null` otherwise.
+2. **While the session is open: HOD and above, within their own scope. After it closes: Super Admin only.** Others get `SESSION_CLOSED`.
+3. A correction keeps the record's original `source` and `markedAt`, and writes who, when, the note and the old and new status to the audit trail.
+4. The existing attendance list must return the corrected status and reason afterwards. The frontend reloads it.
+
+Errors: `CORRECTION_NOT_ALLOWED`, `SESSION_CLOSED`, `NOTE_REQUIRED`, `REASON_REQUIRED`.
+
+### 18. `GET /api/hub/workers/:id/roles` and `PUT /api/hub/workers/:id/roles` (Super Admin)
+
+The leadership roles a worker holds on top of being a worker.
+
+```json
+{ "success": true, "data": { "workerId": "101", "roles": [{ "permissionLevel": "HOD", "scope": "Media" }] } }
+```
+
+- `PUT` request: `{ "roles": [...] }`, the whole list. An empty list makes them a worker only.
+- Two roles at most (`ROLE_LIMIT`).
+- `scope` names a department for `HOD` and `ASSISTANT_HOD`, a team for `SUB_TEAM_ADMIN` and `TEAM_ADMIN`, and is `null` for `CHURCH_ADMIN` and `SUPER_ADMIN` (`ROLE_SCOPE_INVALID`).
+- The worker must have an active account (`NO_ACCOUNT`).
+- These roles are what endpoint 8 lists as workspaces. A removed role's tokens stop working.
+
+Errors: `ROLES_NOT_ALLOWED`, `ROLE_LIMIT`, `ROLE_SCOPE_INVALID`, `NO_ACCOUNT`.
+
 ## Existing endpoints a worker token must be able to call
 
 - `GET /api/hub/attendance/options` - the reason list.
@@ -372,7 +567,3 @@ Errors: `WORKSPACE_NOT_FOUND`, `ACCOUNT_SUSPENDED` (switching to the Worker work
 1. Ship the endpoint on the dev stage.
 2. Frontend deletes its route from the matching file in `src/mocks/`.
 3. Verify on `dev.hiccgbagada.com`.
-
-## Coming in later slices
-
-- Slice 5: profile, attendance settings, source and corrections, role assignment, sermons, announcements.

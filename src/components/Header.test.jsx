@@ -17,6 +17,8 @@ vi.mock("../utils/getUserRole", () => ({
 
 vi.mock("../utils/authSession", () => ({
   logoutSession: vi.fn(),
+  getAccessToken: vi.fn(() => null),
+  persistSession: vi.fn(),
 }));
 
 describe("Header mobile navigation", () => {

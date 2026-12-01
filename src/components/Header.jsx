@@ -248,6 +248,8 @@ export default function Header() {
   const workerNav = [
     { name: "Home", href: WORKER_HOME_PATH },
     { name: "Attendance", href: `${WORKER_HOME_PATH}/attendance` },
+    { name: "Sermons", href: `${WORKER_HOME_PATH}/sermons` },
+    { name: "Profile", href: `${WORKER_HOME_PATH}/profile` },
   ];
 
   const adminNavPrimary = [
@@ -320,6 +322,8 @@ export default function Header() {
   const settingsDropdown = [
     ...(isSuperAdmin ? [{ name: "Leaders Strength", href: "/settings/leaders-strength" }] : []),
     ...(isSuperAdmin ? [{ name: "Meeting Settings", href: "/settings/meetings" }] : []),
+    ...(isSuperAdmin ? [{ name: "Attendance Settings", href: "/settings/attendance" }] : []),
+    ...(isSuperAdmin ? [{ name: "Sermons and Announcements", href: "/settings/content" }] : []),
     ...(isSuperAdmin ? [{ name: "Admins", href: "/manage-admins" }] : []),
     ...(isSuperAdmin
       ? [{ name: "Audit Log", href: "/admin/audit-log" }]

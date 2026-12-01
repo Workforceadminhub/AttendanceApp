@@ -31,7 +31,7 @@ export default function MockScenarioPicker() {
       {open && (
         <div
           id="mock-panel"
-          className="mb-2 w-64 space-y-3 rounded-md border border-ink-900 bg-white p-3 shadow-lg"
+          className="mb-2 max-h-[70vh] w-64 space-y-3 overflow-y-auto overscroll-contain rounded-md border border-ink-900 bg-white p-3 shadow-lg"
         >
           {Object.entries(SCENARIO_OPTIONS).map(([key, { label, options }]) => (
             <label key={key} className="block">

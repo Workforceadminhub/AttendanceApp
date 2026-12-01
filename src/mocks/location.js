@@ -1,4 +1,4 @@
-import { getScenario } from "./scenarios";
+import { getMockState, getScenario } from "./scenarios";
 
 /**
  * Placeholder geofence for the mocks. The real centre, radius and accuracy
@@ -10,6 +10,9 @@ export const MOCK_GEOFENCE = {
   radiusMeters: 150,
   maxAccuracyMeters: 100,
 };
+
+/** The geofence in force: what the settings screen last saved, or the placeholder. */
+export const getGeofence = () => getMockState("settings")?.geofence ?? MOCK_GEOFENCE;
 
 const METERS_PER_DEGREE_LAT = 111_320;
 
@@ -25,9 +28,10 @@ export function distanceBetween(a, b) {
 }
 
 function reading(metersNorth, accuracyMeters) {
+  const centre = getGeofence();
   return {
-    latitude: MOCK_GEOFENCE.latitude + metersNorth / METERS_PER_DEGREE_LAT,
-    longitude: MOCK_GEOFENCE.longitude,
+    latitude: centre.latitude + metersNorth / METERS_PER_DEGREE_LAT,
+    longitude: centre.longitude,
     accuracyMeters,
     capturedAt: new Date().toISOString(),
   };
@@ -52,7 +56,8 @@ export async function mockLocation({ latency = 600 } = {}) {
   if (location === "denied") throw deviceError("PERMISSION_DENIED");
   if (location === "unavailable") throw deviceError("POSITION_UNAVAILABLE");
   if (location === "timeout") throw deviceError("TIMEOUT");
-  if (location === "outside") return reading(1220, 14);
-  if (location === "low_accuracy") return reading(30, 180);
-  return reading(30, 12);
+  const { radiusMeters, maxAccuracyMeters } = getGeofence();
+  if (location === "outside") return reading(radiusMeters + 1070, 14);
+  if (location === "low_accuracy") return reading(radiusMeters / 5, maxAccuracyMeters + 80);
+  return reading(radiusMeters / 5, Math.min(12, maxAccuracyMeters));
 }

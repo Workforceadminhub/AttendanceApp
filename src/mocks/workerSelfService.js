@@ -1,4 +1,5 @@
 import { DEFAULT_ABSENT_REASONS, DEFAULT_ATTENDANCE_STATUSES } from "../services/attendance";
+import { MOCK_GEOFENCE, distanceBetween } from "./location";
 import { getScenario, getSubmittedRecord, setSubmittedRecord } from "./scenarios";
 
 /**
@@ -199,6 +200,21 @@ export const workerSelfServiceRoutes = [
       }
       if (data?.status === "Absent" && !String(data?.reason ?? "").trim()) {
         throw fail(422, "REASON_REQUIRED", "Select a reason for being absent.");
+      }
+
+      if (data?.status === "Present") {
+        const location = data.location;
+        if (!location) throw fail(422, "LOCATION_REQUIRED", "Location is required to mark Present.");
+        if (location.accuracyMeters > MOCK_GEOFENCE.maxAccuracyMeters) {
+          throw fail(422, "LOCATION_ACCURACY_LOW", "Your location is not precise enough.", {
+            accuracyMeters: Math.round(location.accuracyMeters),
+            requiredAccuracyMeters: MOCK_GEOFENCE.maxAccuracyMeters,
+          });
+        }
+        const distanceMeters = Math.round(distanceBetween(location, MOCK_GEOFENCE));
+        if (distanceMeters > MOCK_GEOFENCE.radiusMeters) {
+          throw fail(422, "OUTSIDE_GEOFENCE", "You are not at church.", { distanceMeters });
+        }
       }
 
       const record = {

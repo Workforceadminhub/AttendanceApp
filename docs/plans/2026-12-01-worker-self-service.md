@@ -1,0 +1,101 @@
+# Worker Self-Service: Frontend Plan and Decisions
+
+**Goal:** Workers activate an account from an invitation, sign in, and mark their own Sunday attendance. HOD and admin views stay as they are.
+
+**Approach:** Contract first. Each feature gets a service file in `src/services/` with zod request and response schemas, built against a mock layer. The backend engineer implements the same contract in WorkersHub, then mocks are removed one endpoint at a time.
+
+**Contract for backend:** `docs/api/worker-self-service-contract.md`
+
+**Where it runs:** `dev.hiccgbagada.com` (branch `dev`), dev API `https://ji3o9i2bk6.execute-api.eu-west-1.amazonaws.com`.
+
+---
+
+## Decisions (confirmed 2026-12-01)
+
+| Area | Decision |
+|------|----------|
+| Pass ID login | Kept during the transition, alongside email and password |
+| Attendance session | One per Sunday |
+| Open and close | Scheduled times, admin can override |
+| Unmarked workers | Stay unmarked, never auto-marked Absent |
+| Corrections | HOD and above |
+| Absent reasons | The existing 22 reasons, no "Other" option |
+| "Watched online" reason | Unchanged, works as it does today |
+| Platform | Installable web app (PWA), no native app |
+| Geofence shape | One circle |
+| Branches | Gbagada only |
+| Poor GPS accuracy | No fallback, worker retries |
+| Suspected fake location | Flag for review, do not block |
+| Location data stored | Pass or fail and distance only, no coordinates |
+| HOD marking others | No location check. An HOD marking themselves Present is checked |
+| Roles per account | Worker is automatic and not counted, plus up to two leadership roles |
+| Existing extra roles | All kept as they are |
+| Role assignment | Super Admin only |
+| Worker ID | The existing internal ID |
+| Default workspace | The last one used |
+| Worker without email | Cannot be invited, email is required |
+| Email verification | Opening the invitation link is enough |
+| Bulk invite | Yes, select many |
+| Profile edits | Whole profile locks for 3 months after one save, admins can edit on the worker's behalf |
+| Directory for workers | Own department, names only |
+| Sermons | YouTube links |
+| Announcements | Super Admin to everyone |
+| Marking ahead | No, only while the session is open |
+| Marking after close | Super Admin only |
+| Online in totals | Counted as it is today |
+| Rollout | Everyone at once |
+| Suspended worker | Blocked with a message |
+
+## Still open (PM)
+
+- Confirm no worker currently sits in two departments.
+- A person who leads one department and serves in another.
+- Linking existing admin accounts to worker records.
+- Session open and close times.
+- Geofence radius and the GPS accuracy threshold.
+- Reminders to mark attendance (treated as out of scope).
+
+---
+
+## Slices
+
+| # | Scope | Status |
+|---|-------|--------|
+| 1 | Contracts, mock layer, activation link, worker home, worker attendance with Absent and Online | This PR |
+| 2 | Present with geolocation and every failure state. `Permissions-Policy: geolocation=(self)` in `vercel.json` and `index.html` | Next |
+| 3 | Directory account status column, Invite, Resend, bulk invite | |
+| 4 | `WORKER` role in the main shell, multi-role session, workspace switcher, route guards | |
+| 5 | Profile view and edit, geofence and session settings, source column, corrections, role assignment, sermons, announcements | |
+
+## Slice 1 detail
+
+Routes:
+
+- `/activate/:token` - public. Checks the token, sets a password, signs the worker in.
+- `/me` - worker home: name, date, this Sunday's session, four totals, monthly chart for the year.
+- `/me/attendance` - mark Absent (with reason) or Online, then the log of marked Sundays.
+
+Files:
+
+- `src/services/workerSelf.js` - zod schemas and API calls.
+- `src/mocks/` - mock routes, loaded only when `REACT_APP_USE_MOCKS` is `"true"`.
+- `src/pages/worker/` - the three screens.
+- `src/components/worker/WorkerShell.jsx` - worker layout. The admin Header is not used until slice 4.
+- `src/components/dev/MockScenarioPicker.jsx` - switches mock states. Never in a production build.
+
+Mock flag: `REACT_APP_USE_MOCKS`. Defaults to on for local dev and Vercel preview deploys (which includes `dev`), off in production. Set it to `false` to hit the real API. Only the worker self-service endpoints are mocked, everything else calls the real API.
+
+Mobile decisions:
+
+- Totals: 2 by 2 grid on phones, 4 across from `sm`.
+- Status choice: full-width stacked options, 44px minimum touch target.
+- Reason: native `<select>`, so phones use the system picker.
+- Log: stacked rows, no table.
+- Primary action: full-width button directly under the form, no sticky bar needed for a two-field form.
+- Navigation: two tabs under the header (Home, Attendance).
+
+## Swapping a mock for the real endpoint
+
+1. Backend ships the endpoint on the dev stage.
+2. Delete its entry from `src/mocks/workerSelfService.js`.
+3. Verify on `dev.hiccgbagada.com`. The zod schema in the service file reports any drift from the contract.

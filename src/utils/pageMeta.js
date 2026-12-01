@@ -118,6 +118,11 @@ export const STATIC_ROUTE_META = {
     "Set Password",
     "Create a password to activate your Harvesters Gbagada Workers Hub account."
   ),
+  "/me": hubPage("Home", "Your attendance summary on the Harvesters Gbagada Workers Hub."),
+  "/me/attendance": hubPage(
+    "Attendance",
+    "Mark your Sunday attendance and review your attendance history."
+  ),
   "/new/worker": hubPage(
     "Worker Registration",
     "Register as a worker at Harvesters International Christian Centre, Gbagada Campus."
@@ -347,6 +352,14 @@ function formatDepartmentSlug(slug = "", resolveDepartmentLabel) {
 }
 
 const DYNAMIC_ROUTE_MATCHERS = [
+  {
+    pattern: /^\/activate\/[^/]+$/,
+    resolve: () =>
+      hubPage(
+        "Activate Account",
+        "Activate your Harvesters Gbagada Workers Hub account from your invitation."
+      ),
+  },
   {
     pattern: /^\/worker\/[^/]+\/attendance$/,
     resolve: () =>

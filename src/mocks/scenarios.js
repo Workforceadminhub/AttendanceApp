@@ -42,6 +42,18 @@ export const SCENARIO_OPTIONS = {
       ["server_error", "Server error"],
     ],
   },
+  location: {
+    label: "Location",
+    options: [
+      ["inside", "At church"],
+      ["outside", "Away from church"],
+      ["low_accuracy", "Weak GPS signal"],
+      ["denied", "Permission blocked"],
+      ["unavailable", "Location off"],
+      ["timeout", "Timed out"],
+      ["device", "Use this device"],
+    ],
+  },
   history: {
     label: "History",
     options: [

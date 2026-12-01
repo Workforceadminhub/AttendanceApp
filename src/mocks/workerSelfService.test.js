@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { findMock } from "./index";
+import { mockLocation } from "./location";
 import { resetMocks, setScenario } from "./scenarios";
 import { MOCK_TOKEN } from "./workerSelfService";
 import {
@@ -84,6 +85,57 @@ describe("worker self-service mocks match the contract", () => {
     });
   });
 
+  it("saves Present for a reading taken at church", async () => {
+    const location = await mockLocation({ latency: 0 });
+    const body = { sessionId: "ses", status: "Present", location, clientRequestId: "req_1" };
+    expect(markAttendanceRequestSchema.safeParse(body).success).toBe(true);
+    const { data } = await call("POST", "/api/hub/me/attendance", body);
+    expect(data.record).toMatchObject({ status: "Present", reason: null, source: "self" });
+  });
+
+  it("refuses Present away from church and says how far", async () => {
+    setScenario({ location: "outside" });
+    const location = await mockLocation({ latency: 0 });
+    const error = await call("POST", "/api/hub/me/attendance", {
+      sessionId: "ses",
+      status: "Present",
+      location,
+      clientRequestId: "req_1",
+    }).catch((e) => e);
+    expect(error).toMatchObject({ status: 422, responseData: { code: "OUTSIDE_GEOFENCE" } });
+    expect(error.responseData.distanceMeters).toBeGreaterThan(1000);
+    const session = await call("GET", "/api/hub/me/attendance/session");
+    expect(session.data.session.myRecord).toBeNull();
+  });
+
+  it("refuses Present on a weak GPS reading", async () => {
+    setScenario({ location: "low_accuracy" });
+    const location = await mockLocation({ latency: 0 });
+    await expect(
+      call("POST", "/api/hub/me/attendance", { sessionId: "ses", status: "Present", location })
+    ).rejects.toMatchObject({ status: 422, responseData: { code: "LOCATION_ACCURACY_LOW" } });
+  });
+
+  it("refuses Present with no location", async () => {
+    await expect(
+      call("POST", "/api/hub/me/attendance", { sessionId: "ses", status: "Present" })
+    ).rejects.toMatchObject({ status: 422, responseData: { code: "LOCATION_REQUIRED" } });
+  });
+
+  it.each([
+    ["denied", "PERMISSION_DENIED"],
+    ["unavailable", "POSITION_UNAVAILABLE"],
+    ["timeout", "TIMEOUT"],
+  ])("fails the device reading when location is %s", async (location, locationCode) => {
+    setScenario({ location });
+    await expect(mockLocation({ latency: 0 })).rejects.toMatchObject({ locationCode });
+  });
+
+  it("hands over to the real device when asked", async () => {
+    setScenario({ location: "device" });
+    expect(await mockLocation({ latency: 0 })).toBeNull();
+  });
+
   it("only mocks attendance options for a mock session", () => {
     expect(findMock("GET", "/api/hub/attendance/options")).toBeNull();
     sessionStorage.setItem("accessToken", MOCK_TOKEN);
@@ -110,7 +162,12 @@ describe("markAttendanceRequestSchema", () => {
     expect(markAttendanceRequestSchema.safeParse({ ...base, status: "Online" }).success).toBe(true);
   });
 
-  it("does not accept Present until the geofence slice", () => {
+  it("requires a location reading for Present", () => {
     expect(markAttendanceRequestSchema.safeParse({ ...base, status: "Present" }).success).toBe(false);
+    const location = { latitude: 6.5531, longitude: 3.3884, accuracyMeters: 12, capturedAt: "2026-12-06T09:00:00Z" };
+    expect(markAttendanceRequestSchema.safeParse({ ...base, status: "Present", location }).success).toBe(true);
+    expect(
+      markAttendanceRequestSchema.safeParse({ ...base, status: "Present", location: { ...location, latitude: 120 } }).success
+    ).toBe(false);
   });
 });

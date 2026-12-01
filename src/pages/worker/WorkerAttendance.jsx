@@ -9,6 +9,7 @@ import SuspendedNotice from "../../components/worker/SuspendedNotice";
 import {
   SOURCE_LABEL,
   STATUS_TONE,
+  formatDistance,
   formatShortDate,
 } from "../../components/worker/attendanceDisplay";
 import { useAttendanceOptions } from "../../hooks/useAttendanceQueries";
@@ -25,9 +26,39 @@ import {
   isNetworkError,
   newClientRequestId,
 } from "../../services/workerSelf";
+import {
+  LOCATION_ERROR,
+  getCurrentLocation,
+  getLocationErrorCode,
+} from "../../utils/geolocation";
 
-/** Present needs a location check and arrives with the geofence slice. */
-const SELF_SERVICE_STATUSES = ["Absent", "Online"];
+const SELF_SERVICE_STATUSES = ["Present", "Absent", "Online"];
+
+const DEVICE_LOCATION_MESSAGE = {
+  [LOCATION_ERROR.PERMISSION_DENIED]:
+    "Location access is blocked. Allow location for this site in your browser settings, then try again.",
+  [LOCATION_ERROR.POSITION_UNAVAILABLE]:
+    "We could not get your location. Turn on location services and try again.",
+  [LOCATION_ERROR.TIMEOUT]:
+    "Finding your location took too long. Move outdoors or near a window and try again.",
+  [LOCATION_ERROR.UNSUPPORTED]:
+    "This browser cannot share your location. Open the Hub in Chrome or Safari.",
+};
+
+function describeSubmitError(error) {
+  if (isNetworkError(error)) return "No connection. Your attendance was not saved.";
+  const code = getErrorCode(error);
+  if (code === WORKER_ERROR.OUTSIDE_GEOFENCE) {
+    const distance = error.responseData?.distanceMeters;
+    return Number.isFinite(distance)
+      ? `You are about ${formatDistance(distance)} from church. Present can only be marked at church.`
+      : "You are not at church. Present can only be marked at church.";
+  }
+  if (code === WORKER_ERROR.LOCATION_ACCURACY_LOW) {
+    return "Your location is not precise enough yet. Turn on Wi-Fi, move outdoors and try again.";
+  }
+  return error.message;
+}
 
 function MarkAttendanceForm({ session, onMarked }) {
   const queryClient = useQueryClient();
@@ -36,11 +67,14 @@ function MarkAttendanceForm({ session, onMarked }) {
   const [status, setStatus] = useState("");
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const busy = locating || mark.isPending;
   const reasonRef = useRef(null);
   // One id per distinct submission; a retry of the same choice reuses it.
   const requestRef = useRef({ key: "", id: "" });
 
-  const submit = () => {
+  const submit = async () => {
     if (!status) {
       setFieldError("status");
       return;
@@ -51,6 +85,23 @@ function MarkAttendanceForm({ session, onMarked }) {
       return;
     }
     setFieldError("");
+    setLocationError("");
+
+    let location;
+    if (status === "Present") {
+      setLocating(true);
+      try {
+        location = await getCurrentLocation();
+      } catch (error) {
+        setLocationError(
+          DEVICE_LOCATION_MESSAGE[getLocationErrorCode(error)] ??
+            DEVICE_LOCATION_MESSAGE[LOCATION_ERROR.POSITION_UNAVAILABLE]
+        );
+        return;
+      } finally {
+        setLocating(false);
+      }
+    }
 
     const key = `${session.id}|${status}|${reason}`;
     if (requestRef.current.key !== key) {
@@ -58,6 +109,7 @@ function MarkAttendanceForm({ session, onMarked }) {
     }
     const body = { sessionId: session.id, status, clientRequestId: requestRef.current.id };
     if (status === "Absent") body.reason = reason;
+    if (status === "Present") body.location = location;
 
     mark.mutate(body, {
       onSuccess: onMarked,
@@ -79,11 +131,7 @@ function MarkAttendanceForm({ session, onMarked }) {
     });
   };
 
-  const submitError = mark.error
-    ? isNetworkError(mark.error)
-      ? "No connection. Your attendance was not saved."
-      : mark.error.message
-    : "";
+  const submitError = locationError || (mark.error ? describeSubmitError(mark.error) : "");
 
   return (
     <form
@@ -91,10 +139,10 @@ function MarkAttendanceForm({ session, onMarked }) {
       className="mt-5 border-t border-ink-200 pt-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!mark.isPending) submit();
+        if (!busy) submit();
       }}
     >
-      <fieldset disabled={mark.isPending}>
+      <fieldset disabled={busy}>
         <legend className="qc-label">Your attendance</legend>
         <div className="space-y-2">
           {SELF_SERVICE_STATUSES.map((option) => (
@@ -110,6 +158,8 @@ function MarkAttendanceForm({ session, onMarked }) {
                 onChange={() => {
                   setStatus(option);
                   setFieldError("");
+                  setLocationError("");
+                  mark.reset();
                 }}
                 aria-describedby={fieldError === "status" ? "status-error" : undefined}
                 className="h-4 w-4 accent-ink-900"
@@ -120,7 +170,7 @@ function MarkAttendanceForm({ session, onMarked }) {
         </div>
         {fieldError === "status" && (
           <p id="status-error" role="alert" className="mt-2 text-sm text-brick">
-            Choose Absent or Online.
+            Choose Present, Absent or Online.
           </p>
         )}
 
@@ -164,8 +214,14 @@ function MarkAttendanceForm({ session, onMarked }) {
         </p>
       )}
 
-      <button type="submit" disabled={mark.isPending} className="qc-btn-primary mt-5 w-full">
-        {mark.isPending ? "Submitting…" : submitError ? "Try again" : "Submit attendance"}
+      <button type="submit" disabled={busy} className="qc-btn-primary mt-5 w-full">
+        {locating
+          ? "Checking location…"
+          : mark.isPending
+            ? "Submitting…"
+            : submitError
+              ? "Try again"
+              : "Submit attendance"}
       </button>
     </form>
   );

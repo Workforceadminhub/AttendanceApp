@@ -32,6 +32,7 @@ import { checkAdminStatus } from "../../utils/checkAdminStatus";
 import { getUserRole, filterTeamFromPermissions } from "../../utils/getUserRole";
 import { fetchDepartments } from "../../services/departments";
 import { DEBOUNCE_INTERVAL } from "../../utils/constants";
+import { ADMIN_ENUMS } from "../../utils/enums";
 import debounce from "lodash/debounce";
 import ViewHistoryButton from "../ViewHistoryButton";
 import { TrashIcon, ArrowUpIcon, ArrowDownIcon } from "@heroicons/react/24/outline";
@@ -229,8 +230,14 @@ export default function DepartmentAttendance() {
  // When the selected Sunday differs from the live date, we're in "history mode"
  const isHistoryMode = selectedSunday !== dateForAttendance;
 
- // Super admin export: the selected month's Sundays up to the selected one,
- // as a workbook with one column per Sunday.
+ // Campus-wide admin export (Super Admin & Church Admin): the selected month's
+ // Sundays up to the selected one, as a workbook with one column per Sunday.
+ const canExportWorkbook =
+ (isSuperAdmin && team?.department === "Super Admin") ||
+ (isChurchAdmin &&
+ (location.pathname === "/attendance" ||
+ location.pathname === "/attendance/" ||
+ team?.department === ADMIN_ENUMS.ADMIN_DEPARTMENT));
  const [isExporting, setIsExporting] = useState(false);
  const exportSundays = useMemo(
  () => getMonthSundaysThrough(selectedDate ?? sundayStringToDate(dateForAttendance)),
@@ -926,7 +933,7 @@ export default function DepartmentAttendance() {
  {isAdminMember && (
  <div className="flex flex-wrap gap-2">
  {/* The workbook covers every team, so offer it on the campus-wide page only */}
- {isSuperAdmin && team?.department === "Super Admin" && exportRange && (
+ {canExportWorkbook && exportRange && (
  <button
  type="button"
  className="qc-btn-secondary"

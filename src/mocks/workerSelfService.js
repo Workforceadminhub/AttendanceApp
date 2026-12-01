@@ -1,6 +1,6 @@
 import { DEFAULT_ABSENT_REASONS, DEFAULT_ATTENDANCE_STATUSES } from "../services/attendance";
-import { MOCK_GEOFENCE, distanceBetween } from "./location";
-import { getScenario, getSubmittedRecord, setSubmittedRecord } from "./scenarios";
+import { distanceBetween, getGeofence } from "./location";
+import { getMockState, getScenario, getSubmittedRecord, setSubmittedRecord } from "./scenarios";
 
 /**
  * Mock routes for the worker self-service contract
@@ -42,16 +42,20 @@ function upcomingSunday(now = new Date()) {
   return d;
 }
 
-function buildSession(now = new Date()) {
+export const DEFAULT_SCHEDULE = { opensAt: "07:00", closesAt: "14:00" };
+
+/** The current session. A manual open or close from the settings screen wins over the scenario. */
+export function buildSession(now = new Date()) {
   const { session } = getScenario();
   if (session === "none") return null;
   const date = toIsoDate(upcomingSunday(now));
+  const schedule = getMockState("settings")?.schedule ?? DEFAULT_SCHEDULE;
   return {
     id: `ses_${date}`,
     date,
-    opensAt: lagos(date, "07:00"),
-    closesAt: lagos(date, "14:00"),
-    state: session,
+    opensAt: lagos(date, schedule.opensAt),
+    closesAt: lagos(date, schedule.closesAt),
+    state: getMockState("override") ?? session,
     myRecord: getSubmittedRecord(),
   };
 }
@@ -109,6 +113,15 @@ function assertInvite() {
   if (activation === "invalid") throw fail(404, "INVITE_INVALID", "This invitation link is not valid.");
   if (activation === "suspended") {
     throw fail(403, "ACCOUNT_SUSPENDED", "Your account is suspended. Contact your Head of Department.");
+  }
+}
+
+/** The signed-in user as the app stored it, or null. */
+export function mockSessionUser() {
+  try {
+    return JSON.parse(sessionStorage.getItem("authUser") || "null");
+  } catch {
+    return null;
   }
 }
 
@@ -205,14 +218,15 @@ export const workerSelfServiceRoutes = [
       if (data?.status === "Present") {
         const location = data.location;
         if (!location) throw fail(422, "LOCATION_REQUIRED", "Location is required to mark Present.");
-        if (location.accuracyMeters > MOCK_GEOFENCE.maxAccuracyMeters) {
+        const geofence = getGeofence();
+        if (location.accuracyMeters > geofence.maxAccuracyMeters) {
           throw fail(422, "LOCATION_ACCURACY_LOW", "Your location is not precise enough.", {
             accuracyMeters: Math.round(location.accuracyMeters),
-            requiredAccuracyMeters: MOCK_GEOFENCE.maxAccuracyMeters,
+            requiredAccuracyMeters: geofence.maxAccuracyMeters,
           });
         }
-        const distanceMeters = Math.round(distanceBetween(location, MOCK_GEOFENCE));
-        if (distanceMeters > MOCK_GEOFENCE.radiusMeters) {
+        const distanceMeters = Math.round(distanceBetween(location, geofence));
+        if (distanceMeters > geofence.radiusMeters) {
           throw fail(422, "OUTSIDE_GEOFENCE", "You are not at church.", { distanceMeters });
         }
       }

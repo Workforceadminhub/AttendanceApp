@@ -1,4 +1,8 @@
+import { attendanceAdminRoutes } from "./attendanceAdmin";
 import { workerAccountRoutes } from "./workerAccounts";
+import { workerContentRoutes } from "./workerContent";
+import { workerProfileRoutes } from "./workerProfile";
+import { workerRoleRoutes } from "./workerRoles";
 import { workerSelfServiceRoutes } from "./workerSelfService";
 import { workspaceRoutes } from "./workspaces";
 
@@ -7,7 +11,15 @@ import { workspaceRoutes } from "./workspaces";
  * this file only when REACT_APP_USE_MOCKS is "true", so it never reaches a
  * production bundle. Anything without a route here goes to the real API.
  */
-const routes = [...workerSelfServiceRoutes, ...workerAccountRoutes, ...workspaceRoutes];
+const routes = [
+  ...workerSelfServiceRoutes,
+  ...workerAccountRoutes,
+  ...workspaceRoutes,
+  ...workerProfileRoutes,
+  ...workerContentRoutes,
+  ...attendanceAdminRoutes,
+  ...workerRoleRoutes,
+];
 
 const LATENCY_MS = 350;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -22,6 +34,7 @@ export function findMock(method, endpoint, { latency = LATENCY_MS } = {}) {
   if (!route) return null;
   return async (request) => {
     if (latency > 0) await wait(latency);
-    return route.handler(request);
+    // `match` carries the pattern's capture groups, e.g. an id in the path.
+    return route.handler({ ...request, match: path.match(route.pattern) });
   };
 }

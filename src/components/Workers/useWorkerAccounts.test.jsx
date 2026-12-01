@@ -162,29 +162,28 @@ describe("directory account column", () => {
     expect(within(await rowOf("Ada")).getByText("Not invited")).toBeInTheDocument();
   });
 
-  it("bulk invites only the workers who can be invited, after a confirmation", async () => {
+  it("bulk invites only never-invited and expired workers, after a confirmation", async () => {
     inviteWorkers.mockResolvedValue([
       { workerId: "1", outcome: "sent", reason: null, account: account(1, "invited") },
-      { workerId: "2", outcome: "sent", reason: null, account: account(2, "invited") },
       { workerId: "3", outcome: "skipped", reason: "NO_EMAIL", account: account(3, "expired") },
     ]);
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Send account invites (3)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send account invites (2)" }));
     expect(
       await screen.findByText(
-        "3 workers will be emailed a link to set up their account. 3 selected workers are left out."
+        "2 workers will be emailed a link to set up their account. 4 selected workers are left out."
       )
     ).toBeInTheDocument();
     expect(inviteWorkers).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Send invites" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 invites sent, 1 skipped"));
-    expect(inviteWorkers.mock.calls[0][0]).toEqual(["1", "2", "3"]);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("1 invite sent, 1 skipped"));
+    expect(inviteWorkers.mock.calls[0][0]).toEqual(["1", "3"]);
   });
 
   it("sends nothing when the confirmation is cancelled", async () => {
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Send account invites (3)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send account invites (2)" }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByText(/will be emailed/)).not.toBeInTheDocument());
     expect(inviteWorkers).not.toHaveBeenCalled();

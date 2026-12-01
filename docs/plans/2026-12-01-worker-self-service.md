@@ -114,7 +114,7 @@ An "Account" column on the three worker directories (`/workers/super-admin`, `/c
 
 - Status: Not invited, Invited, Invite expired, Active, Suspended. A worker without an email shows "No email" and cannot be invited.
 - Invite (never invited) and Resend (invited or expired) sit next to the status. Active and suspended accounts have no action.
-- Bulk: select rows, then "Send account invites (n)". Only workers who can be invited are counted, a confirmation says how many are left out, and the result says how many were sent and skipped. The church admin directory has no row selection, so it has per-row invites only.
+- Bulk: select rows, then "Send account invites (n)". Only never-invited and expired workers are counted (a worker whose invite is still valid is left to the per-row Resend), a confirmation says how many are left out, and the result says how many were sent and skipped. The church admin directory has no row selection, so it has per-row invites only.
 - Status comes from a separate lookup for the visible rows, so the existing worker list endpoints do not change. If it fails the column shows a hyphen and the rest of the directory still works.
 - Mobile: the directories are already horizontally scrolling tables. The column is added to them as is.
 

@@ -32,6 +32,8 @@ const SKIP_MESSAGE = {
 };
 
 const INVITABLE = new Set(["not_invited", "invited", "expired"]);
+/** Bulk invite leaves out workers whose invite is still valid. Resend covers them one at a time. */
+const BULK_INVITABLE = new Set(["not_invited", "expired"]);
 
 export const workerAccountId = (worker) => {
   const id = worker?.id ?? worker?.workerid;
@@ -120,6 +122,8 @@ export function useWorkerAccounts(rows, { canInvite = () => true } = {}) {
     const account = accountFor(worker);
     return Boolean(account) && INVITABLE.has(account.status) && hasEmail(worker) && canInvite(worker);
   };
+  const isBulkInvitable = (worker) =>
+    isInvitable(worker) && BULK_INVITABLE.has(accountFor(worker).status);
   const sendingIds = mutation.isPending ? new Set(mutation.variables) : null;
 
   const send = async (workers) => {
@@ -144,7 +148,7 @@ export function useWorkerAccounts(rows, { canInvite = () => true } = {}) {
   };
 
   const inviteMany = async (selected) => {
-    const eligible = selected.filter(isInvitable);
+    const eligible = selected.filter(isBulkInvitable);
     if (eligible.length === 0) return;
     const left = selected.length - eligible.length;
     const ok = await confirm({
@@ -184,7 +188,7 @@ export function useWorkerAccounts(rows, { canInvite = () => true } = {}) {
   return {
     column,
     isSending: mutation.isPending,
-    invitableCount: (selected) => selected.filter(isInvitable).length,
+    invitableCount: (selected) => selected.filter(isBulkInvitable).length,
     inviteMany,
   };
 }

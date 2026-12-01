@@ -84,3 +84,20 @@ describe("team administrator worker department access", () => {
     }
   });
 });
+
+describe("getUserRole for a worker", () => {
+  it("flags a worker and no management role", () => {
+    const role = getUserRole({ permissionLevel: "WORKER", department: "Media" });
+    expect(role).toMatchObject({
+      role: "WORKER",
+      isWorker: true,
+      isHOD: false,
+      isAdmin: false,
+      isSuperAdmin: false,
+    });
+  });
+
+  it("does not flag a leadership role as a worker", () => {
+    expect(getUserRole({ permissionLevel: "HOD", department: "Media" }).isWorker).toBe(false);
+  });
+});

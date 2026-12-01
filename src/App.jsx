@@ -69,7 +69,6 @@ const AuditSessionBootstrap = import.meta.env.DEV
   : null;
 
 // Worker self-service
-const WorkerShell = lazy(() => import("./components/worker/WorkerShell"));
 const ActivateAccount = lazy(() => import("./pages/worker/ActivateAccount"));
 const WorkerHome = lazy(() => import("./pages/worker/WorkerHome"));
 const WorkerAttendance = lazy(() => import("./pages/worker/WorkerAttendance"));
@@ -156,16 +155,6 @@ const AppRoutes = () => {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/set-password" element={<SetPassword />} />
             <Route path="/activate/:token" element={<ActivateAccount />} />
-            <Route
-              element={
-                <PrivateRoute>
-                  <WorkerShell />
-                </PrivateRoute>
-              }
-            >
-              <Route path="/me" element={<WorkerHome />} />
-              <Route path="/me/attendance" element={<WorkerAttendance />} />
-            </Route>
             <Route path="/new/worker" element={<NewWorker />} />
             <Route path="/leadership-registration" element={<LeadershipRegistration />} />
             <Route path="/awakening" element={<AwakeningRegistration />} />
@@ -184,6 +173,8 @@ const AppRoutes = () => {
             <Route path="/workers-meeting" element={<WorkersMeetingPresent />} />
             {/* Signed-in pages share one Header that stays mounted across navigation. */}
             <Route element={<AppShell />}>
+            <Route path="/me" element={<PrivateRoute><WorkerHome /></PrivateRoute>} />
+            <Route path="/me/attendance" element={<PrivateRoute><WorkerAttendance /></PrivateRoute>} />
             <Route
               path="/report"
               element={
